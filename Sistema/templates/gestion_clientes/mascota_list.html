@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Mascotas de {{ cliente.nombre }} {{ cliente.apellido }} – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --brand-green:#078B75; --brand-orange:#FF7A00; --accent:#0aa78f;
+    --bg:#f6faf9; --text:#0f172a; --muted:#64748b; --border:#e3e9ed;
+    --card:#ffffff; --shadow-sm:0 4px 12px rgba(2,6,23,.06); --shadow-lg:0 18px 45px rgba(2,6,23,.12);
+  }
+
+  .page{ background:var(--bg); border-radius:20px; }
+  .hero{
+    border-radius:18px; color:#fff; padding:22px 20px; position:relative; overflow:hidden;
+    background:
+      radial-gradient(900px 480px at -10% -30%, rgba(255,140,0,.28), transparent 40%),
+      radial-gradient(900px 480px at 120% -20%, rgba(7,139,117,.35), transparent 40%),
+      linear-gradient(120deg, var(--brand-green), var(--accent));
+    box-shadow:var(--shadow-lg);
+  }
+  .hero h1{ margin:0; font-weight:900; letter-spacing:.3px }
+  .hero p{ margin:.25rem 0 0; opacity:.95 }
+  .hero img{ filter:drop-shadow(0 6px 16px rgba(0,0,0,.18)); }
+
+  .card-soft{
+    background:var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow-sm);
+  }
+  .btn-ghost{ background:#fff; border:1px solid var(--border); border-radius:12px; }
+  .btn-ghost:hover{ border-color:#d7dee5; box-shadow:var(--shadow-sm); }
+  .chip{
+    display:inline-flex; align-items:center; gap:.45rem; padding:.35rem .6rem; border-radius:999px;
+    background:#f1f5f9; border:1px solid #e2e8f0; color:#0f172a; font-size:.86rem;
+  }
+  .search-lg .form-control{
+    border-radius:14px; padding:.8rem 1rem; border:1.5px solid var(--border);
+  }
+  .search-lg .form-control:focus{
+    border-color:var(--brand-green); box-shadow:0 0 0 6px rgba(7,139,117,.16);
+  }
+
+  .table-wrap{ overflow:hidden; }
+  .table-tools{ padding:12px 16px; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .table-responsive{ max-height:65vh; }
+  table{ width:100%; border-collapse:separate; border-spacing:0; }
+  thead th{
+    position:sticky; top:0; z-index:1;
+    background:linear-gradient(180deg,#fff, #f8fafc);
+    color:#0f172a; font-weight:800; letter-spacing:.2px;
+    border-bottom:1px solid var(--border);
+    padding:.85rem .9rem; text-align:left;
+  }
+  tbody td{ padding:.65rem .9rem; border-bottom:1px solid #eef2f6; vertical-align:middle }
+  tbody tr:hover{ background:#f9fbfd }
+  .text-end{ text-align:right; }
+
+  .pet-card{
+    display:flex; align-items:center; gap:.7rem;
+  }
+  .pet-avatar{
+    width:38px; height:38px; border-radius:10px; background:#f3faf8; border:1px solid #cbe9e3;
+    display:grid; place-items:center; color:var(--brand-green);
+  }
+  .muted{ color:var(--muted); font-size:.85rem; }
+</style>
+
+<div class="page p-3 p-md-4">
+
+  <!-- HERO -->
+  <section class="hero mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <img src="{% static 'img/cliente.png' %}" alt="" height="56" class="rounded-circle bg-white p-1">
+        <div>
+          <h1 class="h4 mb-1">Mascotas de {{ cliente.nombre }} {{ cliente.apellido }}</h1>
+          <p class="mb-0">Registra, edita y consulta las mascotas asociadas a este cliente.</p>
+        </div>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'gestion_clientes:cliente_list' %}" class="btn btn-outline-light">
+          <i class="bi bi-people me-1"></i> Volver a clientes
+        </a>
+        <a href="{% url 'gestion_clientes:mascota_create_for_cliente' cliente.id %}" class="btn btn-light">
+          <i class="bi bi-plus-lg me-1"></i> Registrar mascota
+        </a>
+      </div>
+    </div>
+
+    <!-- Filtro rápido -->
+    <form class="row g-2 mt-3 search-lg" method="get" action="">
+      <div class="col-12 col-md-8">
+        <input id="liveFilter" class="form-control form-control-lg"
+               placeholder="Filtrar en vivo por nombre, especie, raza…">
+      </div>
+      <div class="col-12 col-md-4 d-grid">
+        <a class="btn btn-light btn-lg fw-semibold" href="{% url 'gestion_clientes:dashboard' %}">
+          <i class="bi bi-grid me-1"></i> Panel clientes & mascotas
+        </a>
+      </div>
+    </form>
+  </section>
+
+  <!-- KPIs -->
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-md-4">
+      <div class="card-soft p-3 d-flex align-items-center gap-3">
+        <div class="pet-avatar"><i class="bi bi-heart-pulse"></i></div>
+        <div>
+          <div class="muted">Total de mascotas</div>
+          <div class="fw-bold fs-5">{{ mascotas|length }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-8">
+      <div class="card-soft p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <span class="chip"><i class="bi bi-person-badge"></i> Cliente: <strong>{{ cliente.nombre }} {{ cliente.apellido }}</strong></span>
+        {% if cliente.cedula %}<span class="chip">CI: {{ cliente.cedula }}</span>{% endif %}
+        {% if cliente.telefono %}<span class="chip"><i class="bi bi-telephone"></i> {{ cliente.telefono }}</span>{% endif %}
+        {% if cliente.email %}<span class="chip"><i class="bi bi-envelope"></i> {{ cliente.email }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla de mascotas -->
+  <div class="card-soft table-wrap">
+    <div class="table-tools">
+      <div class="muted"><i class="bi bi-info-circle"></i> Filtra en vivo con el cuadro superior; no recarga la página.</div>
+      <div>
+        <a href="{% url 'gestion_clientes:mascota_create_for_cliente' cliente.id %}" class="btn btn-ghost">
+          <i class="bi bi-plus-lg me-1"></i> Nueva mascota
+        </a>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th style="min-width:260px">Mascota</th>
+            <th>Especie</th>
+            <th>Raza</th>
+            <th>Edad</th>
+            <th class="text-end" style="min-width:220px">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="mascotasTbody">
+          {% for mascota in mascotas %}
+            <tr class="row-mascota">
+              <td>
+                <div class="pet-card">
+                  <div class="pet-avatar"><i class="bi bi-emoji-smile"></i></div>
+                  <div>
+                    <div class="fw-semibold">{{ mascota.nombre }}</div>
+                    {% if mascota.color %}<div class="muted">Color: {{ mascota.color }}</div>{% endif %}
+                  </div>
+                </div>
+              </td>
+              <td>{{ mascota.especie|default:"—" }}</td>
+              <td>{{ mascota.raza|default:"—" }}</td>
+              <td>{{ mascota.edad|default:"—" }}</td>
+              <td class="text-end">
+                {% if mascota.pk %}
+                  <div class="btn-group" role="group">
+                    <a class="btn btn-sm btn-outline-primary"
+                       href="{% url 'gestion_clientes:mascota_update_for_cliente' cliente_id=cliente.id pk=mascota.pk %}">
+                      <i class="bi bi-pencil-square me-1"></i> Editar
+                    </a>
+                    <a class="btn btn-sm btn-outline-danger"
+                       href="{% url 'gestion_clientes:mascota_delete_for_cliente' cliente_id=cliente.id pk=mascota.pk %}">
+                      <i class="bi bi-trash me-1"></i> Eliminar
+                    </a>
+                  </div>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+               <td colspan="5" class="text-center muted py-4">Este cliente aún no tiene mascotas.</td>
+            </tr>
+
+            {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-end mt-3">
+    <a href="{% url 'gestion_clientes:cliente_list' %}" class="btn btn-ghost">
+      <i class="bi bi-arrow-left me-1"></i> Volver a clientes
+    </a>
+  </div>
+</div>
+
+<script>
+  // Filtro en vivo (en esta tabla)
+  (function(){
+    const input = document.getElementById('liveFilter');
+    const rows = document.querySelectorAll('#mascotasTbody .row-mascota');
+    function norm(s){ return (s || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+    input.addEventListener('input', ()=>{
+      const q = norm(input.value);
+      rows.forEach(tr=>{
+        const txt = norm(tr.innerText);
+        tr.style.display = txt.includes(q) ? '' : 'none';
+      });
+    });
+  })();
+</script>
+{% endblock %}

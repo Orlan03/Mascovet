@@ -1,0 +1,68 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Confirmar Eliminación de Movimiento | MascotVet</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+          font-family: 'Poppins', sans-serif;
+          background: #f2f5f9;
+          padding: 20px;
+          color: #333;
+        }
+        .container {
+          max-width: 600px;
+          margin: 0 auto;
+          background: #fff;
+          padding: 20px;
+          border-radius: 8px;
+          box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+          text-align: center;
+        }
+        h1 {
+          color: #078B75;
+          margin-bottom: 20px;
+        }
+        p {
+          margin-bottom: 20px;
+        }
+        .btn-container {
+          text-align: center;
+        }
+        .btn {
+          padding: 10px 20px;
+          background-color: #078B75;
+          color: #fff;
+          border: none;
+          border-radius: 4px;
+          cursor: pointer;
+          text-decoration: none;
+          margin: 5px;
+        }
+        .btn:hover {
+          background-color: #0a9a87;
+        }
+        .btn-delete {
+          background-color: #d9534f;
+        }
+        .btn-delete:hover {
+          background-color: #c9302c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Confirmar Eliminación</h1>
+        <p>¿Está seguro de que desea eliminar el movimiento <strong>{{ movimiento.numero }}</strong>?</p>
+        <form method="POST">
+            {% csrf_token %}
+            <div class="btn-container">
+                <button type="submit" class="btn btn-delete">Eliminar</button>
+                <a href="{% url 'inventario:movimiento_historial' %}" class="btn">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

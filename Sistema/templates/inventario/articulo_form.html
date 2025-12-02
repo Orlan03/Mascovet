@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Crear Artículo – Inventario | MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  /* Hero compacto */
+  .hero-sm{
+    border-radius:14px; padding:16px 18px; color:#fff;
+    background: linear-gradient(120deg, var(--primary), var(--accent));
+    box-shadow: var(--shadow-lg);
+    display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap;
+  }
+  .hero-sm h1{ margin:0; font-weight:900; letter-spacing:.3px; font-size:1.2rem }
+  .hero-sm p{ margin:4px 0 0; opacity:.95 }
+
+  /* Tarjeta del formulario */
+  .form-card{
+    background:#fff; border:1px solid var(--border); border-radius:14px;
+    box-shadow:var(--shadow-sm); padding:20px;
+  }
+
+  /* Grid de campos (2 columnas en md+) */
+  .form-grid{
+    display:grid; gap:14px;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 768px){
+    .form-grid{ grid-template-columns: 1fr 1fr }
+  }
+
+  /* Campo */
+  .mv-field{ display:flex; flex-direction:column; gap:6px }
+  .mv-field label{ font-weight:600; color:#0f172a; }
+  .mv-field .req{ color:#dc2626; margin-left:.2rem }
+  .mv-field small.help{ color:var(--muted) }
+
+  /* Inputs genéricos del form de Django */
+  .mv-field input,
+  .mv-field select,
+  .mv-field textarea{
+    width:100%; border:1.5px solid var(--border); border-radius:12px;
+    padding:10px 12px; font-size:15px; outline:none; background:#fff;
+    transition:border .2s, box-shadow .2s;
+  }
+  .mv-field textarea{ min-height:92px; resize:vertical }
+
+  .mv-field input:focus,
+  .mv-field select:focus,
+  .mv-field textarea:focus{
+    border-color:var(--primary);
+    box-shadow:0 0 0 6px rgba(7,139,117,.18);
+  }
+
+  /* Errores */
+  .mv-field.has-error input,
+  .mv-field.has-error select,
+  .mv-field.has-error textarea{
+    border-color:#f59e0b;
+    box-shadow:0 0 0 6px rgba(245,158,11,.15);
+  }
+  .mv-error{
+    background:#fff7ed; border:1px solid #fed7aa; color:#9a3412;
+    border-radius:10px; padding:8px 10px; font-size:.9rem;
+  }
+
+  /* Acciones */
+  .form-actions{
+    display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;
+  }
+  .btn-ghost{
+    border:1px solid var(--border); background:#fff; color:inherit;
+    border-radius:10px; font-weight:700;
+  }
+  .btn-ghost:hover{ border-color:#cbd5e1; box-shadow:var(--shadow-sm) }
+</style>
+
+<!-- HERO con botón Regresar -->
+<section class="hero-sm mb-3">
+  <div>
+    <h1>{% if articulo %}Editar Artículo{% else %}Crear Artículo{% endif %}</h1>
+    <p>Completa la información del producto.</p>
+  </div>
+  <div>
+    <a href="javascript:void(0)" class="btn btn-outline-light btn-sm"
+       onclick="if(history.length>1){history.back()}else{window.location.href='{% url 'inventario:articulo_list' %}'}">
+      <i class="bi bi-arrow-left"></i> Regresar
+    </a>
+  </div>
+</section>
+
+<!-- FORMULARIO -->
+<section class="form-card">
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="mv-error mb-3">
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
+
+    <div class="form-grid">
+      {% for field in form %}
+        <div class="mv-field {% if field.errors %}has-error{% endif %}">
+          <label for="{{ field.id_for_label }}">
+            {{ field.label }}
+            {% if field.field.required %}<span class="req">*</span>{% endif %}
+          </label>
+
+          {{ field }}
+
+          {% if field.help_text %}
+            <small class="help">{{ field.help_text|safe }}</small>
+          {% endif %}
+
+          {% if field.errors %}
+            <div class="mv-error">{{ field.errors|striptags }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-brand">
+        <i class="bi bi-save me-1"></i> Guardar
+      </button>
+      <a class="btn btn-ghost" href="{% url 'inventario:articulo_list' %}">Cancelar</a>
+
+        Cancelar
+      </a>
+    </div>
+  </form>
+</section>
+{% endblock %}

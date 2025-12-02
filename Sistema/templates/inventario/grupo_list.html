@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Grupos – MascotVet{% endblock %}
+
+{% block content %}
+<!-- CSRF para formularios dinámicos -->
+<form id="__csrf__" style="display:none">{% csrf_token %}</form>
+
+<style>
+  :root{
+    --brand-green:#078B75; --brand-orange:#FF7A00; --accent:#0aa78f;
+    --bg:#f6faf9; --text:#0f172a; --muted:#64748b; --border:#e3e9ed;
+    --card:#ffffffcc; --shadow-sm:0 2px 8px rgba(2,6,23,.06);
+    --shadow-lg:0 18px 45px rgba(2,6,23,.12);
+  }
+  .page{ background:var(--bg); border-radius:20px; padding:20px }
+  .hero-sm{
+    position:relative; border-radius:18px; padding:22px 20px; color:#fff;
+    background:
+      radial-gradient(1200px 1200px at -10% -20%, rgba(255,255,255,.22), transparent 60%),
+      linear-gradient(120deg, var(--brand-green) 0%, var(--accent) 55%, var(--brand-orange) 120%);
+    box-shadow:var(--shadow-lg); overflow:hidden;
+  }
+  .hero-sm h1{ margin:0; font-weight:900; letter-spacing:.2px; font-size:1.6rem; text-shadow:0 2px 6px rgba(0,0,0,.25) }
+  .hero-sm p{ margin:4px 0 0; opacity:.95; text-shadow:0 1px 4px rgba(0,0,0,.2) }
+  .hero-actions .btn{ background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25); color:#fff; backdrop-filter:blur(6px); transition:.2s }
+  .hero-actions .btn:hover{ background:rgba(255,255,255,.3); transform:translateY(-2px) }
+
+  .toolbar{ position:sticky; top:12px; z-index:5; margin-top:12px; background:var(--card);
+    border:1px solid var(--border); border-radius:14px; padding:10px 12px; box-shadow:var(--shadow-sm);
+    backdrop-filter:blur(8px)
+  }
+  .table-wrap{ background:var(--card); border:1px solid var(--border); border-radius:14px;
+    box-shadow:var(--shadow-sm); overflow:hidden
+  }
+  .table-scroll{ max-height:70vh; overflow:auto }
+  .table thead th{ position:sticky; top:0; z-index:1; background:#fff; border-bottom:1px solid var(--border) }
+
+  .btn-icon{ --size:34px; width:var(--size); height:var(--size); display:inline-grid; place-items:center;
+    border-radius:10px; border:1px solid var(--border); background:#fff; transition:.15s
+  }
+  .btn-icon:hover{ transform:translateY(-1px); box-shadow:var(--shadow-sm); border-color:#cbd5e1 }
+  .empty{ text-align:center; padding:48px 16px; color:var(--muted) }
+  .empty .ghost{ font-size:2rem; opacity:.5; display:block; margin-bottom:8px }
+</style>
+
+<div class="page">
+  <!-- HERO -->
+  <section class="hero-sm d-flex align-items-center justify-content-between gap-2 flex-wrap">
+    <div>
+      <h1>Grupos</h1>
+      <p>Clasificación de artículos por familias y categorías.</p>
+    </div>
+    <div class="hero-actions d-flex gap-2">
+      <a href="{% url 'inventario:grupo_create' %}" class="btn btn-sm">
+        <i class="bi bi-plus-lg me-1"></i> Nuevo grupo
+      </a>
+      <a href="javascript:void(0)" class="btn btn-sm"
+         onclick="if(history.length>1){history.back()}else{location.href='{% url 'inventario:inventario_dashboard' %}'}">
+        <i class="bi bi-arrow-left"></i> Regresar
+      </a>
+    </div>
+  </section>
+
+  <!-- TOOLBAR -->
+  <section class="toolbar mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-sm-8 col-md-5">
+        <label class="form-label" for="q-grupos">Buscar</label>
+        <input id="q-grupos" class="form-control" type="text" placeholder="Nombre o descripción…">
+      </div>
+      <div class="col d-flex justify-content-end gap-2">
+        <button class="btn btn-outline-secondary btn-sm" id="clear-q" title="Limpiar filtros">
+          <i class="bi bi-x-circle"></i>
+        </button>
+        <button class="btn btn-outline-secondary btn-sm" id="export-csv">
+          <i class="bi bi-download"></i> Exportar CSV
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TABLA -->
+  <section class="table-wrap">
+    <div class="table-scroll">
+      <table class="table table-hover align-middle mb-0" id="grupos-table">
+        <thead>
+          <tr>
+            <th style="width:28%">Nombre</th>
+            <th>Descripción</th>
+            <th class="text-center" style="width:130px">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="grupos-tbody">
+          {% for grupo in grupos %}
+          <tr>
+            <td class="fw-semibold">{{ grupo.nombre }}</td>
+            <td class="text-truncate" style="max-width: 680px">{{ grupo.descripcion }}</td>
+            <td class="text-center">
+              <a class="btn-icon me-1" href="{% url 'inventario:grupo_update' grupo.pk %}" title="Editar">
+                <i class="bi bi-pencil"></i>
+              </a>
+
+              <!-- Botón eliminar + formulario oculto POST -->
+              <button type="button" class="btn-icon text-danger js-del" data-name="{{ grupo.nombre|escape }}"
+                      data-form="del-{{ grupo.pk }}" title="Eliminar">
+                <i class="bi bi-trash"></i>
+              </button>
+              <form id="del-{{ grupo.pk }}" action="{% url 'inventario:grupo_delete' grupo.pk %}" method="post" class="d-none">
+                {% csrf_token %}
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="empty"><span class="ghost">🐾</span> No hay grupos registrados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- Modal confirmar eliminación -->
+<div class="modal fade" id="confirmDelModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i> Confirmar eliminación</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body"><p class="mb-0" id="confirmDelText">¿Seguro que deseas eliminar este grupo?</p></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="confirmDelBtn">
+          <span class="spinner-border spinner-border-sm me-2 d-none" id="confirmDelSpin"></span> Sí, eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast éxito -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index:1060">
+  <div id="delToast" class="toast align-items-center text-bg-success border-0" role="status" aria-live="polite" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body">Eliminado correctamente.</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const tbody   = document.getElementById('grupos-tbody');
+  const qInput  = document.getElementById('q-grupos');
+  const table   = document.getElementById('grupos-table');
+
+  // Modal/Toast
+  const modalEl = document.getElementById('confirmDelModal');
+  const txt     = document.getElementById('confirmDelText');
+  const btn     = document.getElementById('confirmDelBtn');
+  const spin    = document.getElementById('confirmDelSpin');
+  let modal = null, toast = null;
+  if (window.bootstrap && modalEl){
+    modal = new bootstrap.Modal(modalEl);
+    const toastEl = document.getElementById('delToast');
+    if (toastEl) toast = new bootstrap.Toast(toastEl);
+  }
+
+  // Buscar (cliente)
+  function filterRows(){
+    const q = (qInput.value || '').toLowerCase().trim();
+    [...tbody.querySelectorAll('tr')].forEach(tr=>{
+      const text = tr.innerText.toLowerCase();
+      tr.hidden = q && !text.includes(q);
+    });
+  }
+  qInput?.addEventListener('input', filterRows);
+  document.getElementById('clear-q')?.addEventListener('click', ()=>{
+    qInput.value=''; filterRows();
+  });
+
+  // Export CSV (vista actual)
+  document.getElementById('export-csv')?.addEventListener('click', (e)=>{
+    e.preventDefault();
+    const visibleRows = [...tbody.querySelectorAll('tr')].filter(tr=>!tr.hidden);
+    const rows = visibleRows.map(tr => {
+      const tds = tr.querySelectorAll('td');
+      return [tds[0]?.innerText.trim() || '', tds[1]?.innerText.trim() || ''];
+    });
+    const header = ["Nombre","Descripción"];
+    const csv = [header, ...rows].map(r=>r.map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'grupos.csv';
+    a.click();
+  });
+
+  // Eliminar con modal → submit del form oculto
+  let formIdToSubmit = null;
+  tbody?.addEventListener('click', (e)=>{
+    const btnDel = e.target.closest('.js-del');
+    if (!btnDel) return;
+    e.preventDefault();
+
+    formIdToSubmit = btnDel.dataset.form;
+    const name = btnDel.dataset.name || 'este grupo';
+
+    if (modal){
+      txt.textContent = `¿Seguro que deseas eliminar “${name}”? Esta acción no se puede deshacer.`;
+      btn.disabled = false; spin.classList.add('d-none');
+      modal.show();
+    } else {
+      if (confirm(`¿Eliminar “${name}”?`)) submitDelete();
+    }
+  });
+
+  function submitDelete(){
+    if (!formIdToSubmit) return;
+    const form = document.getElementById(formIdToSubmit);
+    if (!form) return;
+    if (btn){ btn.disabled = true; spin.classList.remove('d-none'); }
+    form.submit(); // el backend redirige de vuelta a la lista
+  }
+  btn?.addEventListener('click', submitDelete);
+})();
+</script>
+{% endblock %}

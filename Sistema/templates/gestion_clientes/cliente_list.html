@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Clientes – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --brand-green:#078B75; --accent:#0aa78f; --orange:#FF7A00;
+    --bg:#f6faf9; --text:#0f172a; --muted:#64748b; --border:#e6edf0;
+    --card:#ffffff; --shadow-sm:0 4px 14px rgba(2,6,23,.06); --shadow-lg:0 18px 55px rgba(2,6,23,.14);
+  }
+
+  .page-wrap{ background:var(--bg); border-radius:20px; padding:18px; }
+
+  /* HERO */
+  .mv-hero{
+    border-radius:18px; padding:18px 20px; color:#fff; position:relative; overflow:hidden;
+    background:
+      radial-gradient(900px 480px at 0% -10%, rgba(255,140,0,.28), transparent 40%),
+      radial-gradient(900px 480px at 120% -10%, rgba(7,139,117,.35), transparent 42%),
+      linear-gradient(120deg, var(--brand-green), var(--accent));
+    box-shadow:var(--shadow-lg);
+  }
+  .mv-hero::after{
+    content:""; position:absolute; inset:-40% -10% auto; height:220%;
+    background:
+      radial-gradient(closest-side, rgba(255,255,255,.23), transparent 68%) 0 0/220px 220px,
+      radial-gradient(closest-side, rgba(255,255,255,.14), transparent 68%) 120px 120px/220px 220px;
+    opacity:.45; transform:rotate(8deg); pointer-events:none;
+  }
+  .mv-hero h1{ margin:0; font-weight:900; letter-spacing:.25px }
+  .mv-hero p{ margin:2px 0 0; font-size:.95rem; opacity:.96 }
+  .mv-hero .avatar{
+    width:54px; height:54px; border-radius:50%;
+    display:grid; place-items:center;
+    background:linear-gradient(180deg,#fdfdfd,#dcfce7);
+    border:2px solid rgba(255,255,255,.65);
+    font-weight:800; color:#047857;
+    box-shadow:0 10px 28px rgba(0,0,0,.18);
+  }
+  .mv-hero .meta-pill{
+    display:inline-flex; align-items:center; gap:.35rem;
+    padding:.25rem .65rem; border-radius:999px;
+    background:#ffffff22; border:1px solid #ffffff55;
+    font-size:.8rem; font-weight:600;
+  }
+
+  .btn-brand{ background:var(--card); border:none; color:var(--brand-green); font-weight:600; }
+  .btn-brand i{ color:var(--brand-green); }
+  .btn-brand:hover{ background:#f3faf8; box-shadow:0 10px 26px rgba(15,23,42,.32); }
+
+  .btn-outline-soft{
+    background:#ffffff22; border:1px solid #ffffff66; color:#fff; border-radius:12px;
+  }
+  .btn-outline-soft:hover{ background:#ffffff33; }
+
+  /* CARD contenedora */
+  .card-soft{
+    background:var(--card); border-radius:18px; border:1px solid var(--border);
+    box-shadow:var(--shadow-sm);
+  }
+
+  /* Buscador grande */
+  .search-lg .form-control{
+    border-radius:14px; padding:.8rem 1rem; border:1.5px solid var(--border);
+  }
+  .search-lg .form-control:focus{
+    border-color:var(--brand-green); box-shadow:0 0 0 6px rgba(7,139,117,.16);
+  }
+
+  /* Chips / contadores */
+  .chip{
+    display:inline-flex; align-items:center; gap:.45rem; padding:.35rem .7rem;
+    border-radius:999px; background:#ecfeff; border:1px solid #bae6fd; color:#075985;
+    font-size:.82rem; font-weight:600;
+  }
+
+  /* Tabla moderna */
+  .table-wrap{ border-radius:18px; overflow:hidden; }
+  .table thead th{
+    position:sticky; top:0; z-index:1; background:#f8fbfd;
+    border-bottom:1px solid var(--border);
+    padding:.7rem .9rem; font-size:.8rem;
+    text-transform:uppercase; letter-spacing:.08em; color:#64748b;
+  }
+  .table tbody td{
+    padding:.65rem .9rem; vertical-align:middle; border-bottom:1px solid #eef3f6;
+    font-size:.9rem;
+  }
+  .table tbody tr:nth-child(odd){ background:#fcfefe; }
+  .table tbody tr:hover{ background:#f2faf6; }
+
+  .cliente-main{
+    display:flex; align-items:flex-start; gap:.6rem;
+  }
+  .cliente-avatar{
+    flex:0 0 36px; height:36px; border-radius:50%; display:grid; place-items:center;
+    background:#ecfdf3; color:#047857; font-size:.8rem; font-weight:800;
+  }
+  .cliente-name{ font-weight:700; color:#0f172a; line-height:1.1; }
+  .cliente-meta{ color:#7b8a97; font-size:.78rem; }
+
+  .tag-small{
+    display:inline-flex; align-items:center; gap:.2rem;
+    padding:.1rem .45rem; border-radius:999px;
+    background:#f1f5f9; color:#64748b; font-size:.72rem;
+  }
+
+  .btn-group-sm .btn{ border-radius:999px!important; padding:.25rem .55rem; font-size:.78rem; }
+
+  /* Paginación */
+  .pagination .page-link{ border:1px solid var(--border); color:#0f172a; border-radius:999px!important; }
+  .pagination .page-item.active .page-link{
+    background:linear-gradient(120deg, var(--brand-green), var(--accent));
+    border-color:transparent; color:#fff;
+  }
+
+  @media (max-width: 768px){
+    .page-wrap{ padding:12px; }
+    .mv-hero{ padding:16px 14px; }
+    .mv-hero .actions{ width:100%; justify-content:flex-start; }
+    .mv-hero .actions .btn{ flex:1 1 auto; }
+    .table thead{ display:none; }
+    .table tbody tr{ display:block; padding:.55rem .75rem; margin-bottom:.4rem; border-radius:14px; }
+    .table tbody td{ display:block; border-bottom:none; padding:.15rem 0; }
+    .table tbody td:last-child{ padding-top:.45rem; }
+  }
+</style>
+
+<div class="page-wrap">
+
+  <!-- HERO -->
+  <section class="mv-hero mb-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="avatar">
+        <span>CL</span>
+      </div>
+      <div>
+        <h1 class="h4 mb-1">Clientes</h1>
+        <p class="mb-1">Administra fácilmente tus clientes y sus mascotas.</p>
+        <span class="meta-pill">
+          <i class="bi bi-people me-1"></i>
+          {% if page_obj %}{{ page_obj.paginator.count }}{% else %}{{ clientes|length }}{% endif %} registrados
+        </span>
+      </div>
+    </div>
+    <div class="actions d-flex flex-wrap gap-2">
+      <a href="{% url 'gestion_clientes:dashboard' %}" class="btn btn-outline-soft btn-sm">
+        <i class="bi bi-grid me-1"></i> Panel Clientes &amp; Mascotas
+      </a>
+      <a href="{% url 'gestion_clientes:cliente_create' %}" class="btn btn-brand btn-sm">
+        <i class="bi bi-person-plus me-1"></i> Nuevo cliente
+      </a>
+    </div>
+  </section>
+
+  <!-- Buscador principal -->
+  <form class="card-soft p-3 mb-3 search-lg" method="get" action="">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-8">
+        <div class="input-group">
+          <span class="input-group-text bg-transparent border-end-0">
+            <i class="bi bi-search text-muted"></i>
+          </span>
+          <input id="q" name="q" value="{{ q|default_if_none:'' }}" class="form-control form-control-lg border-start-0"
+                 placeholder="Buscar por nombre, cédula, teléfono o email…">
+        </div>
+      </div>
+      <div class="col-12 col-md-4 d-grid">
+        <button class="btn btn-brand btn-lg">
+          <i class="bi bi-filter-circle me-1"></i> Buscar en todo el listado
+        </button>
+      </div>
+      <div class="col-12">
+        <small class="text-muted">
+          También puedes usar el filtro rápido de abajo para buscar solo dentro de esta página de resultados.
+        </small>
+      </div>
+    </div>
+  </form>
+
+  <!-- Tabla + filtros rápidos -->
+  <div class="card-soft table-wrap">
+    <div class="p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <div class="chip">
+        <i class="bi bi-people-fill"></i>
+        <span><strong>{% if page_obj %}{{ page_obj.paginator.count }}{% else %}{{ clientes|length }}{% endif %}</strong> clientes encontrados</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="text-muted small d-none d-md-inline">Filtro rápido:</span>
+        <div class="input-group" style="min-width:240px;">
+          <span class="input-group-text bg-light border-end-0">
+            <i class="bi bi-search"></i>
+          </span>
+          <input id="liveFilter" class="form-control form-control-sm border-start-0"
+                 placeholder="Filtrar solo esta página…">
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive" style="max-height: 65vh;">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th class="text-nowrap">Contacto</th>
+            <th class="text-nowrap">Email</th>
+            <th class="text-center text-nowrap">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="clientesTbody">
+          {% for cliente in clientes %}
+          <tr class="cliente-row">
+            <td>
+              <div class="cliente-main">
+                <div class="cliente-avatar">
+                  {{ cliente.nombre|first|upper }}{{ cliente.apellido|first|upper }}
+                </div>
+                <div>
+                  <div class="cliente-name">
+                    {{ cliente.nombre }} {{ cliente.apellido }}
+                  </div>
+                  {% if cliente.cedula %}
+                    <div class="cliente-meta">CI: {{ cliente.cedula }}</div>
+                  {% endif %}
+                  {% if cliente.direccion %}
+                    <div class="cliente-meta">
+                      <i class="bi bi-geo-alt me-1"></i>{{ cliente.direccion }}
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+            <td class="text-nowrap">
+              {% if cliente.telefono %}
+                <span class="tag-small">
+                  <i class="bi bi-telephone"></i>{{ cliente.telefono }}
+                </span>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="text-nowrap">
+              {% if cliente.email %}
+                <span class="tag-small">
+                  <i class="bi bi-envelope"></i>{{ cliente.email }}
+                </span>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              <div class="btn-group btn-group-sm" role="group">
+                <a class="btn btn-outline-secondary"
+                   href="{% url 'gestion_clientes:mascota_list_by_cliente' cliente.id %}">
+                  <i class="bi bi-heart-pulse"></i> Mascotas
+                </a>
+                <a class="btn btn-outline-primary"
+                   href="{% url 'gestion_clientes:cliente_update' cliente.pk %}">
+                  <i class="bi bi-pencil-square"></i>
+                </a>
+                <a class="btn btn-outline-danger"
+                   href="{% url 'gestion_clientes:cliente_delete' cliente.pk %}">
+                  <i class="bi bi-trash"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4" class="text-center text-muted py-4">
+              <i class="bi bi-emoji-neutral me-1"></i>No se encontraron clientes.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj and page_obj.has_other_pages %}
+    <div class="p-3 border-top">
+      <nav>
+        <ul class="pagination mb-0 justify-content-center flex-wrap gap-1">
+          {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}">
+                <i class="bi bi-chevron-left"></i>
+              </a>
+            </li>
+          {% else %}
+            <li class="page-item disabled">
+              <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+            </li>
+          {% endif %}
+
+          {% for p in page_obj.paginator.page_range %}
+            {% if p == page_obj.number %}
+              <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+            {% elif p >= page_obj.number|add:"-2" and p <= page_obj.number|add:"2" %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ p }}{% if q %}&q={{ q|urlencode }}{% endif %}">{{ p }}</a>
+              </li>
+            {% endif %}
+          {% endfor %}
+
+          {% if page_obj.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}">
+                <i class="bi bi-chevron-right"></i>
+              </a>
+            </li>
+          {% else %}
+            <li class="page-item disabled">
+              <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+            </li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="d-flex justify-content-end mt-3">
+    <a href="{% url 'principal' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-house me-1"></i> Volver al principal
+    </a>
+  </div>
+</div>
+
+<script>
+  // Filtro en vivo (solo sobre la página actual)
+  (function(){
+    const input = document.getElementById('liveFilter');
+    if(!input) return;
+    const rows = document.querySelectorAll('#clientesTbody .cliente-row');
+    const norm = s => (s || '').toString().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+
+    input.addEventListener('input', ()=>{
+      const q = norm(input.value);
+      rows.forEach(tr=>{
+        const txt = norm(tr.innerText);
+        tr.style.display = txt.includes(q) ? '' : 'none';
+      });
+    });
+  })();
+</script>
+{% endblock %}

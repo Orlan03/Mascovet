@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Artículos – MascotVet{% endblock %}
+
+{% block content %}
+
+<!-- CSRF fiable: input oculto -->
+<form id="__csrf__" style="display:none">{% csrf_token %}</form>
+
+<style>
+  :root{ --brand-green:#078B75; --brand-orange:#FF7A00; --accent:#0aa78f;
+    --bg:#f6faf9; --text:#0f172a; --muted:#64748b; --border:#e3e9ed;
+    --card:#ffffffcc; --shadow-sm:0 2px 8px rgba(2,6,23,.06); --shadow-lg:0 18px 45px rgba(2,6,23,.12); }
+  .page{ background:var(--bg); border-radius:20px; padding:20px }
+  .hero-sm{ position:relative; border-radius:18px; padding:22px 20px; color:#fff;
+    background: radial-gradient(1200px 1200px at -10% -20%, rgba(255,255,255,.22), transparent 60%),
+               linear-gradient(120deg, var(--brand-green) 0%, var(--accent) 55%, var(--brand-orange) 120%);
+    box-shadow:var(--shadow-lg); overflow:hidden; }
+  .hero-sm h1{ margin:0; font-weight:900; letter-spacing:.2px; font-size:1.6rem; text-shadow:0 2px 6px rgba(0,0,0,.25) }
+  .hero-sm p{ margin:4px 0 0; opacity:.95; text-shadow:0 1px 4px rgba(0,0,0,.2) }
+  .hero-actions .btn{ background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25); color:#fff; backdrop-filter:blur(6px); transition:.2s }
+  .hero-actions .btn:hover{ background:rgba(255,255,255,.3); transform:translateY(-2px) }
+  .toolbar{ position:sticky; top:12px; z-index:5; margin-top:12px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:10px 12px; box-shadow:var(--shadow-sm); backdrop-filter:blur(8px) }
+  .chip{ border-radius:999px; padding:.25rem .55rem; font-weight:700; font-size:.8rem; border:1px solid #cfe9e2; background:#f1faf7; color:#0a8b75 }
+  .chip-muted{ border:1px solid #e6eaef; background:#f5f7fa; color:#6b7280 }
+  .btn-icon{ --size:34px; width:var(--size); height:var(--size); display:inline-grid; place-items:center; border-radius:10px; border:1px solid var(--border); background:#fff; transition:.15s }
+  .btn-icon:hover{ transform:translateY(-1px); box-shadow:var(--shadow-sm); border-color:#cbd5e1 }
+  .table-wrap{ background:var(--card); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow-sm); overflow:hidden }
+  .table-scroll{ max-height:70vh; overflow:auto }
+  .table thead th{ position:sticky; top:0; z-index:1; background:#fff; border-bottom:1px solid var(--border) }
+  tr.low-stock{ --hl:#fff7ed; background:var(--hl) } tr.low-stock:hover{ background:#fff1e6 }
+  .stock-badge{ display:inline-block; padding:.18rem .5rem; border-radius:999px; border:1px solid transparent; font-weight:700; font-size:.8rem }
+  .stock-badge.low{ background:#fee2e2; color:#991b1b; border-color:#fecaca }
+  .stock-badge.ok{ background:#dcfce7; color:#065f46; border-color:#bbf7d0 }
+  .empty{ text-align:center; padding:48px 16px; color:var(--muted) }
+  .empty .ghost{ font-size:2rem; opacity:.5; display:block; margin-bottom:8px }
+</style>
+
+<div class="page">
+  <section class="hero-sm d-flex align-items-center justify-content-between gap-2 flex-wrap">
+    <div><h1>Artículos</h1><p>Catálogo, precios e inventario.</p></div>
+    <div class="hero-actions d-flex gap-2">
+      <a href="{% url 'inventario:articulo_create' %}" class="btn btn-sm"><i class="bi bi-plus-lg me-1"></i> Nuevo artículo</a>
+      <a href="javascript:void(0)" class="btn btn-sm" onclick="if(history.length>1){history.back()}else{location.href='{% url 'inventario:inventario_dashboard' %}'}">
+        <i class="bi bi-arrow-left"></i> Regresar
+      </a>
+    </div>
+  </section>
+
+  <section class="toolbar mb-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-sm-6 col-md-5 col-lg-4">
+        <label class="form-label" for="live-q">Buscar (tiempo real)</label>
+        <input id="live-q" class="form-control" type="text" name="q" placeholder="Código, nombre o descripción…" value="{{ request.GET.q }}">
+      </div>
+
+      {% if grupos %}
+      <div class="col-6 col-md-3 col-lg-3">
+        <label class="form-label" for="id_grupo">Grupo</label>
+        <select id="id_grupo" class="form-select" name="grupo">
+          <option value="">Todos</option>
+          {% for g in grupos %}
+            <option value="{{ g.id }}" {% if request.GET.grupo == g.id|stringformat:"s" %}selected{% endif %}>{{ g.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="col d-flex gap-2 justify-content-end">
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-gear"></i> Vista
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="#" id="toggle-density">Alternar densidad</a></li>
+            <li><a class="dropdown-item" href="#" id="export-csv">Exportar CSV (vista actual)</a></li>
+          </ul>
+        </div>
+        <button class="btn btn-outline-secondary btn-sm" id="clear-filters" title="Limpiar filtros">
+          <i class="bi bi-x-circle"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="live-spinner" class="d-flex align-items-center gap-2 text-muted mt-2" hidden>
+      <div class="spinner-border spinner-border-sm" role="status"></div>
+      <small>Buscando…</small>
+    </div>
+  </section>
+
+  <section class="table-wrap">
+    <div class="table-scroll">
+      <table id="art-table" class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="text-nowrap">Código</th>
+            <th>Nombre</th>
+            <th class="d-none d-md-table-cell">Descripción</th>
+            <th class="text-nowrap">Unidad</th>
+            <th class="d-none d-md-table-cell">Grupo</th>
+            <th class="text-end">Precio</th>
+            <th class="text-end d-none d-lg-table-cell">PVP</th>
+            <th class="text-center">IVA</th>
+            <th class="text-end">Stock</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="art-tbody">
+          {% for a in articulos %}
+          <tr class="{% if a.stock_min %}{% if a.stock|default:0 <= a.stock_min %}low-stock{% endif %}{% else %}{% if a.stock|default:0 <= 5 %}low-stock{% endif %}{% endif %}">
+            <td class="text-nowrap">{{ a.codigo }}</td>
+            <td>{{ a.nombre }}</td>
+            <td class="d-none d-md-table-cell text-truncate" style="max-width:280px">{{ a.descripcion }}</td>
+            <td><span class="chip chip-muted">{{ a.unidad }}</span></td>
+            <td class="d-none d-md-table-cell">{{ a.grupo.nombre }}</td>
+            <td class="text-end">$ {{ a.precio|floatformat:2 }}</td>
+            <td class="text-end d-none d-lg-table-cell">$ {{ a.precio_venta|floatformat:2 }}</td>
+            <td class="text-center">{% if a.tiene_iva %}<span class="chip">IVA</span>{% else %}<span class="chip chip-muted">No IVA</span>{% endif %}</td>
+            <td class="text-end">
+              {% if a.stock_min %}
+                <span class="stock-badge {% if a.stock <= a.stock_min %}low{% else %}ok{% endif %}">{{ a.stock }}</span>
+              {% else %}
+                <span class="stock-badge {% if a.stock|default:0 <= 5 %}low{% else %}ok{% endif %}">{{ a.stock }}</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              <a class="btn-icon me-1" href="{% url 'inventario:articulo_update' a.pk %}" title="Editar"><i class="bi bi-pencil"></i></a>
+              <button type="button" class="btn-icon text-danger js-del"
+                      data-url="{% url 'inventario:articulo_delete' a.pk %}"
+                      data-name="{{ a.nombre|escape }}" title="Eliminar">
+                <i class="bi bi-trash"></i>
+              </button>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="10" class="empty"><span class="ghost">🐾</span> No se encontraron artículos.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if is_paginated and page_obj %}
+  <nav class="mt-3" id="server-pagination">
+    <ul class="pagination justify-content-center">
+      {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.grupo %}&grupo={{ request.GET.grupo }}{% endif %}">Anterior</a></li>
+      {% else %}<li class="page-item disabled"><span class="page-link">Anterior</span></li>{% endif %}
+      <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+      {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.grupo %}&grupo={{ request.GET.grupo }}{% endif %}">Siguiente</a></li>
+      {% else %}<li class="page-item disabled"><span class="page-link">Siguiente</span></li>{% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+
+<!-- Modal confirmar eliminación -->
+<div class="modal fade" id="confirmDelModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i> Confirmar eliminación</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body"><p class="mb-0" id="confirmDelText">¿Seguro que deseas eliminar este registro?</p></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="confirmDelBtn">
+          <span class="spinner-border spinner-border-sm me-2 d-none" id="confirmDelSpin"></span> Sí, eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast de éxito -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index:1060">
+  <div id="delToast" class="toast align-items-center text-bg-success border-0" role="status" aria-live="polite" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body">Eliminado correctamente.</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // === Referencias del DOM (¡necesarias!) ===
+  const tbody            = document.getElementById('art-tbody');
+  const qInput           = document.getElementById('live-q');
+  const grupoSelect      = document.getElementById('id_grupo');
+  const serverPagination = document.getElementById('server-pagination');
+  const spinner          = document.getElementById('live-spinner');
+  const table            = document.getElementById('art-table');
+  const endpoint         = "{% url 'inventario:articulo_search' %}";
+
+  // === CSRF helpers ===
+  function getCsrfFromInput(){
+    const el = document.querySelector('#__csrf__ input[name="csrfmiddlewaretoken"]');
+    return el ? el.value : null;
+  }
+  function getCsrfFromCookie(){
+    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
+  // Modal/Toast
+  const modalEl = document.getElementById('confirmDelModal');
+  const txt     = document.getElementById('confirmDelText');
+  const btn     = document.getElementById('confirmDelBtn');
+  const spin    = document.getElementById('confirmDelSpin');
+  let modal = null, toast = null;
+  if (window.bootstrap && modalEl){
+    modal = new bootstrap.Modal(modalEl);
+    const toastEl = document.getElementById('delToast');
+    if (toastEl) toast = new bootstrap.Toast(toastEl);
+  }
+
+  let deleteUrl = null, rowToRemove = null;
+
+  // Utilidades (reusadas por búsqueda live)
+  function urlWithId(tpl,id){ return tpl.replace(/\/0(\/|$)/,`/${id}$1`); }
+  function fmtMoney(n){ try{ return (Number(n)||0).toLocaleString('es-EC',{minimumFractionDigits:2, maximumFractionDigits:2}); }catch(e){ return n; } }
+  function trClass(a){ const stock=Number(a.stock||0); const min=('stock_min' in a && a.stock_min!==null)?Number(a.stock_min):5; return stock<=min?'low-stock':''; }
+  function stockBadge(a){ const stock=Number(a.stock||0); const min=('stock_min' in a && a.stock_min!==null)?Number(a.stock_min):5; const low=stock<=min; return `<span class="stock-badge ${low?'low':'ok'}">${isNaN(stock)?'':stock}</span>`; }
+  function rowHTML(a){
+    const id=a.id||a.pk;
+    const editUrl=a.edit_url||urlWithId(window.URLS.updTpl,id);
+    const delUrl=a.delete_url||urlWithId(window.URLS.delTpl,id);
+    return `
+      <tr class="${trClass(a)}">
+        <td class="text-nowrap">${a.codigo||''}</td>
+        <td>${a.nombre||''}</td>
+        <td class="d-none d-md-table-cell text-truncate" style="max-width:280px">${a.descripcion||''}</td>
+        <td><span class="chip chip-muted">${a.unidad||''}</span></td>
+        <td class="d-none d-md-table-cell">${a.grupo||''}</td>
+        <td class="text-end">$ ${fmtMoney(a.precio)}</td>
+        <td class="text-end d-none d-lg-table-cell">$ ${fmtMoney(a.precio_venta)}</td>
+        <td class="text-center">${a.tiene_iva?'<span class="chip">IVA</span>':'<span class="chip chip-muted">No IVA</span>'}</td>
+        <td class="text-end">${stockBadge(a)}</td>
+        <td class="text-center">
+          <a class="btn-icon me-1" href="${editUrl}" title="Editar"><i class="bi bi-pencil"></i></a>
+          <button type="button" class="btn-icon text-danger js-del" data-url="${delUrl}" data-name="${(a.nombre||'').replace(/"/g,'&quot;')}" title="Eliminar">
+            <i class="bi bi-trash"></i>
+          </button>
+        </td>
+      </tr>`;
+  }
+
+  // ✅ Eliminar (relee token justo antes y muestra mensaje del backend)
+  async function doDelete(){
+    if (!deleteUrl) return;
+    const token = getCsrfFromInput() || getCsrfFromCookie();
+
+    if (btn){ btn.disabled = true; spin.classList.remove('d-none'); }
+    try {
+      const res = await fetch(deleteUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'X-CSRFToken': token || '',
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json'
+        }
+      });
+      let payload = null;
+      try { payload = await res.json(); } catch (_){}
+      if (!res.ok || !payload) throw new Error((payload && payload.error) || `Error ${res.status}`);
+      if (!payload.ok)        throw new Error(payload.error || 'Operación no confirmada');
+
+      rowToRemove?.remove();
+      modal?.hide();
+      toast?.show();
+    } catch (err) {
+      console.error(err);
+      alert(err.message || 'No se pudo eliminar. Intenta nuevamente.');
+    } finally {
+      if (btn){ btn.disabled = false; spin.classList.add('d-none'); }
+    }
+  }
+
+  // 🧷 Delegación de clic en el tbody (asegúrate de que exista)
+  if (tbody){
+    tbody.addEventListener('click', (e) => {
+      const a = e.target.closest('.js-del');
+      if (!a) return;
+      e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+
+      deleteUrl   = a.dataset.url;
+      rowToRemove = a.closest('tr');
+      const name  = a.dataset.name || 'este registro';
+
+      if (modal){
+        txt.textContent = `¿Seguro que deseas eliminar “${name}”? Esta acción no se puede deshacer.`;
+        btn.disabled = false; spin.classList.add('d-none');
+        modal.show();
+      } else {
+        if (confirm(`¿Eliminar “${name}”? Esta acción no se puede deshacer.`)){ doDelete(); }
+      }
+      return false;
+    });
+  } else {
+    console.warn('tbody #art-tbody no encontrado: no se podrá registrar el handler de eliminación.');
+  }
+
+  // Botón confirmar del modal
+  btn?.addEventListener('click', doDelete);
+
+  // ===== (Opcional) búsqueda en vivo: si ya la usas, déjala aquí =====
+  let controller;
+  function debounce(fn,ms=250){ let t; return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn(...args),ms); }; }
+  const doLive = debounce(runLive, 250);
+
+  async function runLive(force=false){
+    const q = qInput?.value.trim() || '';
+    const grupo = grupoSelect ? grupoSelect.value : '';
+    const url = new URL(endpoint, location.origin);
+    if (q)     url.searchParams.set('q', q);
+    if (grupo) url.searchParams.set('grupo', grupo);
+
+    if (!q && !grupo && !force){ serverPagination && (serverPagination.hidden=false); return; }
+    spinner && (spinner.hidden=false); serverPagination && (serverPagination.hidden=true);
+
+    try{
+      if (controller) controller.abort();
+      controller = new AbortController();
+      const res = await fetch(url, { signal: controller.signal, headers: { 'X-Requested-With': 'XMLHttpRequest' }});
+      if (!res.ok) throw new Error('HTTP '+res.status);
+      const {results} = await res.json();
+      tbody.innerHTML = results.length ? results.map(rowHTML).join('') :
+        `<tr><td colspan="10" class="empty"><span class="ghost">🐾</span>Sin resultados</td></tr>`;
+    }catch(err){ console.error(err); }
+    finally{ spinner && (spinner.hidden=true); }
+  }
+
+  // Listeners de búsqueda
+  qInput?.addEventListener('input', doLive);
+  grupoSelect?.addEventListener('change', runLive);
+})();
+</script>
+
+
+{% endblock %}

@@ -1,0 +1,195 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Nota de Venta #{{ nota.numero }} – MascotVet</title>
+
+  <!-- Bootstrap / Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+  <style>
+    :root{
+      /* Marca MascotVet */
+      --brand:#078B75;   /* verde */
+      --brand2:#FF7A00;  /* naranja */
+      --bg:#f6faf9;
+      --ink:#0f172a;
+      --muted:#64748b;
+      --border:#e6ecea;
+      --card:#fff;
+      --shadow:0 18px 45px rgba(2,6,23,.10);
+      --radius:18px;
+    }
+
+    html,body{ background:var(--bg); color:var(--ink); font-family:system-ui,"Segoe UI",Roboto,Inter,sans-serif; }
+    .mv-wrap{ max-width:980px; margin:28px auto; padding:0 12px; }
+
+    /* Header con logo y gradiente */
+    .mv-card{ border:1px solid var(--border); border-radius:var(--radius); background:var(--card); box-shadow:var(--shadow); overflow:hidden }
+    .mv-head{
+      padding:20px;
+      color:#fff;
+      background:
+        radial-gradient(1100px 600px at 110% -220px, rgba(255,255,255,.25), transparent 60%),
+        linear-gradient(120deg, var(--brand), var(--brand2));
+      display:flex; align-items:center; justify-content:space-between; gap:16px;
+    }
+    .brand-block{ display:flex; align-items:center; gap:14px }
+    .logo-ring{
+      width:66px; height:66px; display:grid; place-items:center; border-radius:50%;
+      background:
+        radial-gradient(closest-side, #fff 58%, transparent 59%),
+        conic-gradient(var(--brand) 0 70%, var(--brand2) 70% 100%);
+      box-shadow:0 6px 18px rgba(0,0,0,.15);
+    }
+    .logo-ring img{ width:46px; height:46px; object-fit:contain; border-radius:50% }
+    .mv-title h4{ margin:0; font-weight:900; letter-spacing:.3px }
+    .mv-sub{ opacity:.95; font-size:.9rem }
+
+    .badge-total{
+      background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35);
+      padding:.55rem 1rem; border-radius:999px; font-weight:800;
+    }
+
+    .mv-body{ padding:20px }
+    .section-h6{ color:#0b1220; font-weight:800; margin-bottom:.4rem }
+    .muted{ color:var(--muted) }
+
+    .table thead th{
+      background:#f8fbf9; text-transform:uppercase; font-size:.82rem; letter-spacing:.3px;
+      border-top:1px solid var(--border);
+    }
+    .table tbody tr:nth-child(odd){ background:#fcfffe }
+    .money{ font-variant-numeric: tabular-nums }
+
+    .box{
+      border:1px solid var(--border); border-radius:12px; padding:12px; background:#fff;
+    }
+
+    .btn-ghost{ background:#fff; border:1px solid var(--border); border-radius:10px }
+    .btn-ghost:hover{ border-color:#d7e7e0; box-shadow:0 6px 16px rgba(2,6,23,.08) }
+
+    @media print{
+      .no-print{ display:none !important }
+      html,body{ background:#fff }
+      .mv-wrap{ margin:0; padding:0 }
+      .mv-card{ box-shadow:none; border:0; border-radius:0 }
+      .table thead th{ -webkit-print-color-adjust:exact; print-color-adjust:exact }
+    }
+  </style>
+</head>
+<body>
+
+<div class="mv-wrap">
+  <div class="mv-card">
+    <!-- Encabezado -->
+    <div class="mv-head">
+      <div class="brand-block">
+        <span class="logo-ring">
+          <img src="{% static 'branding/mascotvet-logo.png' %}" alt="MascotVet">
+        </span>
+        <div class="mv-title">
+          <h4>Nota de Venta #{{ nota.numero }}</h4>
+          <div class="mv-sub">Fecha: {{ nota.fecha|date:"d/m/Y" }} · Forma de pago: {{ nota.get_forma_pago_display }}</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge-total">TOTAL: $ {{ nota.total|floatformat:2 }}</span>
+      </div>
+    </div>
+
+    <div class="mv-body">
+      <!-- Datos del cliente -->
+      <div class="mb-3">
+        <h6 class="section-h6">📌 Cliente</h6>
+        <div class="box">
+          <div class="row g-2">
+            <div class="col-12 col-md-6">
+              <div><strong>Nombre:</strong> {{ nota.cliente.nombre }} {{ nota.cliente.apellido }}</div>
+              <div><strong>CI/RUC:</strong> {{ nota.cliente.cedula|default:"—" }}</div>
+              <div><strong>Teléfono:</strong> {{ nota.cliente.telefono|default:"—" }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div><strong>Dirección:</strong> {{ nota.cliente.direccion|default:"—" }}</div>
+              <div><strong>Correo:</strong> {{ nota.cliente.email|default:"—" }}</div>
+              {% if nota.observacion %}
+              <div><strong>Obs.:</strong> {{ nota.observacion }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detalle de productos -->
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+          <tr>
+            <th>Código</th>
+            <th>Producto</th>
+            <th class="text-end">Cantidad</th>
+            <th class="text-end">Precio unitario</th>
+            <th class="text-end">Subtotal</th>
+          </tr>
+          </thead>
+          <tbody>
+          {% for detalle in detalles %}
+            <tr>
+              <td>{{ detalle.producto.codigo }}</td>
+              <td>
+                {{ detalle.producto.nombre }}
+                {% if detalle.producto.tiene_iva %}
+                  <span class="badge bg-success-subtle text-success ms-2">IVA 15%</span>
+                {% else %}
+                  <span class="badge bg-secondary-subtle text-secondary ms-2">Sin IVA</span>
+                {% endif %}
+              </td>
+              <td class="text-end">{{ detalle.cantidad }}</td>
+              <td class="text-end money">$ {{ detalle.precio_unitario|floatformat:2 }}</td>
+              <td class="text-end money">$ {{ detalle.subtotal|floatformat:2 }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center muted py-4">Sin productos.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Totales -->
+      <div class="mt-3">
+        <div class="d-flex justify-content-end">
+          <table class="table table-borderless w-auto mb-0">
+            <tr>
+              <th class="text-end">Subtotal:</th>
+              <td class="text-end money">$ {{ nota.subtotal|floatformat:2 }}</td>
+            </tr>
+            <tr>
+              <th class="text-end">IVA (15%):</th>
+              <td class="text-end money">$ {{ nota.iva|floatformat:2 }}</td>
+            </tr>
+            <tr class="border-top">
+              <th class="text-end fs-5">TOTAL:</th>
+              <td class="text-end fs-5 fw-bold money">$ {{ nota.total|floatformat:2 }}</td>
+            </tr>
+          </table>
+        </div>
+        <div class="muted small mt-1">* El IVA mostrado corresponde al 15% vigente en Ecuador y se aplica solo a los ítems marcados como “IVA 15%”.</div>
+      </div>
+
+      <!-- Acciones -->
+      <div class="d-flex gap-2 mt-4 no-print">
+        <a class="btn btn-ghost no-print" href="{% url 'ventas:nueva_nota' %}?fresh=1">
+          <i class="bi bi-arrow-left"></i> Nueva nota de venta
+        </a>
+        <button class="btn btn-success" type="button" onclick="window.print()">
+          <i class="bi bi-printer"></i> Imprimir
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

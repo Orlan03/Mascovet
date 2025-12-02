@@ -1,0 +1,438 @@
+{% extends "base.html" %}
+{% block title %}Movimiento de Inventario – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  .hero-sm{
+    border-radius:14px; padding:16px 18px; color:#fff;
+    background: linear-gradient(120deg, var(--primary), var(--accent));
+    box-shadow: var(--shadow-lg);
+    display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap;
+  }
+  .hero-sm h1{ margin:0; font-weight:900; letter-spacing:.3px; font-size:1.2rem }
+  .hero-sm p{ margin:4px 0 0; opacity:.95 }
+
+  .card-soft{ background:#fff; border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow-sm) }
+
+  .grid-header{ display:grid; gap:14px; grid-template-columns: 1fr }
+  @media (min-width:768px){ .grid-header{ grid-template-columns: repeat(3, 1fr) } }
+  .grid-header .full{ grid-column: 1/-1 }
+  .mv-field{ display:flex; flex-direction:column; gap:6px }
+  .mv-field label{ font-weight:600 }
+  .mv-field input, .mv-field select, .mv-field textarea{
+    border:1.5px solid var(--border); border-radius:12px; padding:10px 12px; outline:none; background:#fff;
+    transition:border .2s, box-shadow .2s; font-size:15px;
+  }
+  .mv-field textarea{ min-height:80px; resize:vertical }
+  .mv-field input:focus, .mv-field select:focus, .mv-field textarea:focus{
+    border-color:var(--primary); box-shadow:0 0 0 6px rgba(7,139,117,.18);
+  }
+
+  /* —— Tabla —— */
+  .table-wrap{
+    position:relative; overflow:visible;
+    background:#fff; border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow-sm)
+  }
+  .table-scroll{ max-height:70vh; overflow:visible }
+  table{ width:100%; border-collapse:separate; border-spacing:0 }
+  thead th{
+    position:sticky; top:0; z-index:1;
+    background:linear-gradient(180deg,#fff, #fafcff);
+    color:#0f172a; font-weight:800; letter-spacing:.2px;
+    border-bottom:1px solid var(--border);
+    padding:.85rem .9rem; text-align:center;
+  }
+  tbody td{ padding:.65rem .75rem; border-bottom:1px solid #eef2f6; vertical-align:middle }
+  tbody tr:hover{ background:#f9fbfd }
+  tbody tr:last-child td{ border-bottom:none }
+
+  td.qty, td.price, td.stock, td.subt, td.actions{ width:1%; white-space:nowrap }
+  td.product{ min-width:360px }
+
+  td input, td select{
+    border:1.5px solid var(--border); border-radius:10px; padding:.55rem .6rem; font-size:14.5px;
+    transition:border .2s, box-shadow .2s;
+  }
+  td input:focus{
+    border-color:#98d8cd; box-shadow:0 0 0 5px rgba(7,139,117,.14); outline:none;
+  }
+  .existencia{ width:120px; text-align:right; font-variant-numeric:tabular-nums }
+
+  /* Autocompletar */
+  .product-cell{ position:relative }
+  .product-input{ width:100% }
+  .suggest-box{
+    position:absolute; left:0; right:0; top:100%;
+    background:#fff; border:1px solid var(--border); border-top:none;
+    max-height:260px; overflow:auto; z-index:3000; display:none;
+    border-radius:0 0 12px 12px; box-shadow:var(--shadow-sm)
+  }
+  .suggest-item{ padding:.6rem .75rem; cursor:pointer; border-bottom:1px solid #f1f5f9 }
+  .suggest-item:last-child{ border-bottom:none }
+  .suggest-item:hover, .suggest-item.active{ background:#f6faf8 }
+  .sugg-title{ font-weight:700 }
+  .sugg-sub{ font-size:.85rem; color:#6b7280 }
+  .sugg-right{ white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums }
+
+  /* Subtotales/total */
+  .money{ font-variant-numeric:tabular-nums; font-weight:800 }
+  .subtotal-cell{ text-align:right; padding-right:1rem }
+  .total-bar{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:1rem; padding:12px 16px;
+    border-top:1px dashed var(--border);
+    background:linear-gradient(180deg,#fff, #fbfdfc);
+    border-radius:0 0 14px 14px
+  }
+
+  /* Botón quitar */
+  .btn-icon{
+    --size:34px; width:var(--size); height:var(--size);
+    display:inline-grid; place-items:center; border-radius:10px;
+    border:1px solid var(--border); background:#fff;
+    transition:transform .15s, box-shadow .15s, border-color .15s;
+  }
+  .btn-icon:hover{ transform:translateY(-1px); box-shadow:var(--shadow-sm); border-color:#cbd5e1 }
+  .btn-icon.text-danger:hover{ background:#fff5f5; border-color:#fecaca }
+
+  .badge-tipo{ font-size:.8rem; font-weight:700; padding:.25rem .55rem; border-radius:999px;
+    color:#055; background:#e6fffa; border:1px solid #b2f5ea }
+  .badge-tipo.eg{ color:#7a1111; background:#fff1f1; border-color:#ffd4d4 }
+</style>
+
+<!-- HERO -->
+<section class="hero-sm mb-3">
+  <div>
+    <h1>{% if cabecera_form.instance.pk %}Editar Movimiento{% else %}Nuevo Movimiento{% endif %}</h1>
+    <p>Escribe el producto, presiona <strong>Enter</strong> para elegir y se agrega la siguiente fila automáticamente.</p>
+  </div>
+  <div>
+    <a href="javascript:void(0)" class="btn btn-outline-light btn-sm"
+       onclick="if(history.length>1){history.back()}else{window.location.href='{% url 'inventario:inventario_dashboard' %}'}">
+      <i class="bi bi-arrow-left"></i> Regresar
+    </a>
+  </div>
+</section>
+
+<form method="post" autocomplete="off" class="card-soft p-3">
+  {% csrf_token %}
+
+  <!-- Cabecera -->
+  <div class="grid-header mb-3">
+    <div class="mv-field">
+      <label for="{{ cabecera_form.tipo.id_for_label }}">Tipo</label>
+      {{ cabecera_form.tipo }}
+    </div>
+    <div class="mv-field">
+      <label for="{{ cabecera_form.numero.id_for_label }}">Número</label>
+      {{ cabecera_form.numero }}
+    </div>
+    <div class="mv-field">
+      <label for="{{ cabecera_form.fecha.id_for_label }}">Fecha</label>
+      {{ cabecera_form.fecha }}
+    </div>
+    <div class="mv-field full">
+      <label for="{{ cabecera_form.observaciones.id_for_label }}">Observaciones</label>
+      {{ cabecera_form.observaciones }}
+    </div>
+  </div>
+
+  <!-- Detalles -->
+  <div class="table-wrap card-soft p-0">
+    {{ detalle_formset.management_form }}
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Cantidad</th>
+            <th>Precio</th>
+            <th>Existencia</th>
+            <th>Subtotal</th>
+            <th>Quitar</th>
+          </tr>
+        </thead>
+        <tbody id="detalle-body">
+          {% for form in detalle_formset.forms %}
+          <tr class="detail-row">
+            <td class="product product-cell">
+              <input type="text" class="form-control product-input" placeholder="Código, nombre o descripción…" autocomplete="off">
+              {{ form.articulo.as_hidden }}
+              <div class="suggest-box"></div>
+            </td>
+            <td class="qty">{{ form.cantidad }}</td>
+            <td class="price">{{ form.precio }}</td>
+            <td class="stock"><input type="text" class="form-control existencia" readonly placeholder="Existencia"></td>
+            <td class="subt"><div class="subtotal-cell money">$ 0.00</div></td>
+            <td class="actions">
+              {% if form.DELETE %}{{ form.DELETE }}{% endif %}
+              <button type="button" class="btn-icon text-danger remove-row" title="Quitar"><i class="bi bi-x-lg"></i></button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="total-bar">
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" id="add-row" class="btn btn-ghost"><i class="bi bi-plus-lg me-1"></i> Agregar producto</button>
+        <span class="badge-tipo {% if cabecera_form.tipo.value == 'EGRESOS' %}eg{% endif %}">{{ cabecera_form.tipo.value|default:'INGRESOS' }}</span>
+      </div>
+      <div class="total-line">Total: <span class="money" id="total-value">0.00</span></div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-end gap-2 mt-3">
+    <button type="submit" class="btn btn-brand"><i class="bi bi-save me-1"></i> Guardar movimiento</button>
+    <a class="btn btn-ghost" href="{% url 'inventario:movimiento_historial' %}">Cancelar</a>
+  </div>
+</form>
+
+<!-- Template de fila (empty_form) -->
+<template id="row-template">
+  {% with f=detalle_formset.empty_form %}
+  <tr class="detail-row">
+    <td class="product product-cell">
+      <input type="text" class="form-control product-input" placeholder="Código, nombre o descripción…" autocomplete="off">
+      {{ f.articulo.as_hidden }}
+      <div class="suggest-box"></div>
+    </td>
+    <td class="qty">{{ f.cantidad }}</td>
+    <td class="price">{{ f.precio }}</td>
+    <td class="stock"><input type="text" class="form-control existencia" readonly placeholder="Existencia"></td>
+    <td class="subt"><div class="subtotal-cell money">$ 0.00</div></td>
+    <td class="actions">
+      {% if f.DELETE %}{{ f.DELETE }}{% endif %}
+      <button type="button" class="btn-icon text-danger remove-row" title="Quitar"><i class="bi bi-x-lg"></i></button>
+    </td>
+  </tr>
+  {% endwith %}
+</template>
+
+<script>
+(function(){
+  const endpoint   = "{% url 'inventario:articulo_search' %}";
+  const tbody      = document.getElementById('detalle-body');
+  const rowTpl     = document.getElementById('row-template');
+  const totalSpan  = document.getElementById('total-value');
+  const tipoSelect = document.getElementById('id_tipo');
+  const totalForms = document.getElementById('id_detalles-TOTAL_FORMS');
+
+  /* ===== Helpers numéricos ===== */
+  const money = n => (Number(n)||0).toLocaleString('es-EC',{minimumFractionDigits:2, maximumFractionDigits:2});
+  const fmt2  = n => (Number(n)||0).toFixed(2);
+ const num = (s) => {
+  if (typeof s !== 'string') return Number(s) || 0;
+  s = s.trim();
+  if (!s) return 0;
+
+  // quita espacios finos/duros
+  s = s.replace(/\s+/g, '');
+
+  const hasDot   = s.includes('.');
+  const hasComma = s.includes(',');
+
+  if (hasDot && hasComma) {
+    // el último símbolo actúa como separador decimal
+    const lastDot   = s.lastIndexOf('.');
+    const lastComma = s.lastIndexOf(',');
+    const dec  = lastDot > lastComma ? '.' : ',';
+    const thou = dec === '.' ? ',' : '.';
+    s = s.split(thou).join('');        // quita miles
+    if (dec === ',') s = s.replace(',', '.'); // normaliza decimal a '.'
+    return Number(s) || 0;
+  }
+
+  if (hasComma && !hasDot) {
+    // solo coma -> decimal estilo es-EC
+    s = s.replace(/\./g, ''); // por si hay puntos como miles
+    s = s.replace(',', '.');
+    return Number(s) || 0;
+  }
+
+  // solo punto o sin separadores -> decimal estilo en-US
+  return Number(s) || 0;
+};
+  /* ===== Typeahead por fila ===== */
+  function attachTypeahead(cell){
+    const input = cell.querySelector('.product-input');
+    const box   = cell.querySelector('.suggest-box');
+    let results = [], idx = -1;
+
+    const debounce = (fn, ms=250)=>{ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; };
+    const money2   = n => (Number(n)||0).toLocaleString('es-EC',{minimumFractionDigits:2, maximumFractionDigits:2});
+    function hideBox(){ box.style.display='none'; box.innerHTML=''; results=[]; idx=-1; }
+    function renderActive(){ [...box.children].forEach((el,i)=> el.classList.toggle('active', i===idx)); }
+    function renderBox(){
+      if(!results.length){
+        box.innerHTML = `<div class="suggest-item"><span class="sugg-sub">Sin resultados</span></div>`;
+        box.style.display = 'block'; return;
+      }
+      box.innerHTML = results.map((r,i)=>`
+        <div class="suggest-item ${i===idx?'active':''}" data-index="${i}">
+          <div class="d-flex align-items-start justify-content-between gap-3">
+            <div>
+              <div class="sugg-title">${(r.codigo? r.codigo+' – ' : '')}${r.descripcion || r.text || ''}</div>
+              ${r.nombre ? `<div class="sugg-sub">${r.nombre}</div>` : ``}
+            </div>
+            <div class="sugg-right">
+              $ ${money2(r.precio)}<br><span class="text-muted">Stock: ${r.stock ?? 0}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      box.style.display = 'block';
+    }
+    function showInlineWarning(msg){
+      box.innerHTML = `<div class="suggest-item"><span class="sugg-sub">${msg}</span></div>`;
+      box.style.display = 'block';
+    }
+    async function fetchResults(q){
+      try{
+        const url = new URL(endpoint, window.location.origin);
+        if(q) url.searchParams.set('q', q);
+        const res = await fetch(url, { headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}, credentials:'same-origin' });
+        const ct = res.headers.get('content-type')||'';
+        if(!ct.includes('application/json')){ showInlineWarning('Sesión expirada. Vuelve a iniciar sesión.'); return []; }
+        const data = await res.json();
+        return Array.isArray(data) ? data : (data.results || []);
+      }catch(e){ console.error(e); showInlineWarning('Sin conexión'); return []; }
+    }
+
+    input.addEventListener('input', debounce(async ()=>{
+      const q = input.value.trim();
+      if(q.length < 1){ hideBox(); return; }
+      box.innerHTML = `<div class="suggest-item"><span class="sugg-sub">Buscando…</span></div>`;
+      box.style.display = 'block';
+      results = await fetchResults(q);
+      idx = results.length ? 0 : -1;
+      renderBox();
+    }, 220));
+
+    input.addEventListener('keydown', async (ev)=>{
+      const visible = (box.style.display === 'block');
+      const max = results.length - 1;
+      if(ev.key === 'ArrowDown' && visible){ ev.preventDefault(); if(idx < max) idx++; renderActive(); }
+      else if(ev.key === 'ArrowUp' && visible){ ev.preventDefault(); if(idx > 0) idx--; renderActive(); }
+      else if(ev.key === 'Enter'){
+        ev.preventDefault();
+        if(visible && idx >= 0 && results[idx]){ chooseItem(results[idx], cell.closest('tr')); return; }
+        const q = input.value.trim(); if(!q) return;
+        results = await fetchResults(q);
+        if(results.length){ chooseItem(results[0], cell.closest('tr')); }
+        hideBox();
+      } else if(ev.key === 'Escape'){ hideBox(); }
+    });
+
+    box.addEventListener('mousedown', (ev)=>{
+      const row = ev.target.closest('.suggest-item'); if(!row) return;
+      const pos = Number(row.dataset.index);
+      if(Number.isInteger(pos) && results[pos]) chooseItem(results[pos], cell.closest('tr'));
+    });
+
+    document.addEventListener('click', (ev)=>{ if(!cell.contains(ev.target)) hideBox(); });
+  }
+
+  /* ===== Cálculos ===== */
+  function calcRow(row){
+    const precio = num(row.querySelector('input[name$="precio"]')?.value);
+    const cant   = num(row.querySelector('input[name$="cantidad"]')?.value);
+    const subtotal = precio * cant;
+    row.querySelector('.subtotal-cell').textContent = '$ ' + fmt2(subtotal);
+
+    const base = num(row.querySelector('.existencia')?.dataset.baseStock || 0);
+    const tipo = (tipoSelect?.value || 'INGRESOS').toUpperCase();
+    const nueva = (tipo === 'EGRESOS') ? (base - cant) : (base + cant);
+    const exi = row.querySelector('.existencia');
+    if(exi) exi.value = fmt2(nueva);
+  }
+
+  function calcTotal(){
+    let sum = 0;
+    tbody.querySelectorAll('.subtotal-cell').forEach(c=>{
+      const raw = (c.textContent||'').replace(/[^\d,.-]/g,''); // conserva dígitos/coma/punto/signo
+      sum += num(raw);
+    });
+    totalSpan.textContent = money(sum);
+  }
+
+  /* ===== Elegir item del typeahead ===== */
+  function chooseItem(item, row){
+    row.querySelector('.product-input').value = (item.codigo? item.codigo+' – ' : '') + (item.descripcion || item.text || '');
+    row.querySelector('input[type="hidden"]').value = item.id;
+
+    const priceInput = row.querySelector('input[name$="precio"]');
+    const qtyInput   = row.querySelector('input[name$="cantidad"]');
+    const exiInput   = row.querySelector('.existencia');
+    if(priceInput) priceInput.value = fmt2(item.precio ?? 0);
+    if(exiInput){
+      exiInput.value = fmt2(item.stock ?? 0);
+      exiInput.dataset.baseStock = Number(item.stock || 0);
+    }
+    if(qtyInput && !qtyInput.value) qtyInput.value = 1;
+
+    calcRow(row); calcTotal();
+
+    const box = row.querySelector('.suggest-box');
+    if(box){ box.style.display='none'; box.innerHTML=''; }
+
+    addRowAndFocus();
+  }
+
+  /* ===== Binding de filas ===== */
+  function bindRow(row){
+    row.querySelectorAll('input[name$="cantidad"], input[name$="precio"]').forEach(el=>{
+      el.addEventListener('input', ()=>{ calcRow(row); calcTotal(); });
+      el.addEventListener('change', ()=>{ calcRow(row); calcTotal(); });
+    });
+    const cell = row.querySelector('.product-cell');
+    if(cell) attachTypeahead(cell);
+  }
+
+  function addRowAndFocus(){
+    const idx = Number(totalForms.value);
+    const html = rowTpl.innerHTML.replaceAll('__prefix__', idx);
+    const frag = document.createElement('tbody');
+    frag.innerHTML = html.trim();
+    const row = frag.firstElementChild;
+    tbody.appendChild(row);
+    totalForms.value = idx + 1;
+
+    bindRow(row);
+    const pi = row.querySelector('.product-input'); if(pi) pi.focus();
+    return row;
+  }
+
+  document.getElementById('add-row').addEventListener('click', addRowAndFocus);
+
+  tbody.addEventListener('click', (e)=>{
+    const rm = e.target.closest('.remove-row'); if(!rm) return;
+    const row = rm.closest('tr.detail-row');
+    const del = row.querySelector('input[name$="-DELETE"]');
+    if(del){ del.checked = true; row.style.display='none'; row.querySelector('.subtotal-cell').textContent = '$ 0.00'; }
+    else { row.remove(); reindexRows(); }
+    calcTotal();
+  });
+
+  function reindexRows(){
+    const rows = tbody.querySelectorAll('tr.detail-row');
+    rows.forEach((row, newIdx)=>{
+      row.querySelectorAll('[name]').forEach(el=>{ el.name = el.name.replace(/detalles-\d+-/,'detalles-'+newIdx+'-'); });
+      row.querySelectorAll('[id]').forEach(el=>{ el.id = el.id.replace(/id_detalles-\d+-/,'id_detalles-'+newIdx+'-'); });
+      bindRow(row);
+    });
+    totalForms.value = rows.length;
+  }
+
+  // Inicializa filas existentes
+  tbody.querySelectorAll('tr.detail-row').forEach(row=>{ bindRow(row); calcRow(row); });
+  calcTotal();
+
+  // Cambia de INGRESOS/EGRESOS -> recalcular existencias proyectadas
+  if(tipoSelect){
+    tipoSelect.addEventListener('change', ()=>{ tbody.querySelectorAll('tr.detail-row').forEach(r=> calcRow(r)); calcTotal(); });
+  }
+})();
+</script>
+{% endblock %}

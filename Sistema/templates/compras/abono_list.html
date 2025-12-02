@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% block title %}Abonos a proveedores{% endblock %}
+{% block content %}
+
+<div class="container py-4">
+
+  <!-- Encabezado -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+      <h2 class="h4 mb-1">📒 Abonos a compras</h2>
+      <p class="text-muted mb-0">
+        Selecciona un proveedor, revisa sus órdenes con saldo y registra abonos desde este mismo panel.
+      </p>
+    </div>
+    <a href="{% url 'compras:dashboard' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left"></i> Volver a compras
+    </a>
+  </div>
+
+  <!-- PANEL DE ABONO POR PROVEEDOR -->
+  <div class="card mb-4 shadow-sm border-0">
+    <div class="card-header bg-light d-flex align-items-center gap-2">
+      <span class="badge text-bg-success rounded-circle d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;">
+        <i class="bi bi-cash-coin"></i>
+      </span>
+      <strong>Registrar nuevo abono</strong>
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+
+        <!-- Columna izquierda: Proveedor + lista de órdenes -->
+        <div class="col-lg-4 border-end">
+          <label class="form-label small text-muted">Proveedor</label>
+          <select id="provAbono" class="form-select mb-2">
+            <option value="">Selecciona un proveedor…</option>
+            {% for p in proveedores %}
+            <option value="{{ p.id }}">{{ p.nombre }}</option>
+            {% endfor %}
+          </select>
+          <div class="small text-muted mb-2">
+            Se mostrarán únicamente las órdenes a crédito con saldo pendiente.
+          </div>
+
+          <div class="border rounded-3 p-2" style="max-height:260px; overflow:auto;">
+            <div class="small text-muted mb-1">Órdenes con saldo</div>
+            <table class="table table-sm mb-0">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Fecha</th>
+                  <th class="text-end">Saldo</th>
+                </tr>
+              </thead>
+              <tbody id="tablaOrdenesProv">
+                <tr>
+                  <td colspan="3" class="text-center text-muted py-2">
+                    Selecciona un proveedor para ver sus órdenes.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Columna derecha: formulario de abono -->
+        <div class="col-lg-8">
+          <form method="post" class="row g-3 align-items-end">
+            {% csrf_token %}
+
+            <div class="col-md-6">
+              <label class="form-label small text-muted">Orden de compra</label>
+              {{ form_abono.orden }}
+              <div class="form-text">
+                Saldo actual: <span id="saldoOrden">—</span>
+              </div>
+              {{ form_abono.orden.errors }}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label small text-muted">Monto a abonar</label>
+              {{ form_abono.monto }}
+              <div class="form-text">
+                El monto no puede superar el saldo de la orden.
+              </div>
+              {{ form_abono.monto.errors }}
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label small text-muted">Método de pago</label>
+              {{ form_abono.metodo }}
+              {{ form_abono.metodo.errors }}
+            </div>
+
+            <div class="col-md-8">
+              <label class="form-label small text-muted">Observación</label>
+              {{ form_abono.observacion }}
+              {{ form_abono.observacion.errors }}
+            </div>
+
+            <div class="col-12 d-flex justify-content-end">
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save"></i> Guardar abono
+              </button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTROS PARA EL HISTORIAL -->
+  <form method="get" class="card mb-3 shadow-sm border-0">
+    <div class="card-body">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label small text-muted">Proveedor</label>
+          <select name="proveedor" class="form-select">
+            <option value="">Todos</option>
+            {% for p in proveedores %}
+            <option value="{{ p.id }}" {% if filtro_proveedor|default:'' == p.id|stringformat:"s" %}selected{% endif %}>
+              {{ p.nombre }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small text-muted">Buscar</label>
+          <input type="text" name="q" value="{{ filtro_q }}" class="form-control"
+                 placeholder="Proveedor u # de orden">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small text-muted">Desde</label>
+          <input type="date" name="start_date" value="{{ filtro_start }}" class="form-control">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small text-muted">Hasta</label>
+          <input type="date" name="end_date" value="{{ filtro_end }}" class="form-control">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-search"></i> Filtrar
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <!-- Resumen -->
+  <div class="alert alert-info d-flex justify-content-between align-items-center">
+    <span class="fw-semibold">Total abonado en el listado:</span>
+    <span class="fs-5 fw-bold">$ {{ total_abonos|floatformat:2 }}</span>
+  </div>
+
+  <!-- TABLA HISTORIAL -->
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Fecha</th>
+              <th>Proveedor</th>
+              <th>Orden</th>
+              <th>Método</th>
+              <th>Observación</th>
+              <th class="text-end">Monto</th>
+              <th class="text-end">Saldo orden</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for abono in abonos %}
+            <tr>
+              <td>{{ abono.fecha|date:"d/m/Y" }}</td>
+              <td>{{ abono.orden.proveedor.nombre }}</td>
+              <td>
+                <a href="{% url 'compras:ordencompra_detail' abono.orden.id %}">
+                  OC-{{ abono.orden.id }}
+                </a>
+              </td>
+              <td>{{ abono.get_metodo_display }}</td>
+              <td>{{ abono.observacion|default:"—" }}</td>
+              <td class="text-end">$ {{ abono.monto|floatformat:2 }}</td>
+              <td class="text-end">
+                <span class="badge {% if abono.orden.saldo > 0 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                  $ {{ abono.orden.saldo|floatformat:2 }}
+                </span>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" class="text-center text-muted py-4">
+                No hay abonos registrados con los filtros actuales.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación -->
+      {% if is_paginated %}
+      <div class="card-footer bg-white border-0">
+        <nav aria-label="Paginación">
+          <ul class="pagination justify-content-end mb-0">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a class="page-link"
+                 href="?page={{ page_obj.previous_page_number }}&q={{ filtro_q }}&start_date={{ filtro_start }}&end_date={{ filtro_end }}&proveedor={{ filtro_proveedor }}">
+                &laquo;
+              </a>
+            </li>
+            {% endif %}
+            {% for num in paginator.page_range %}
+              {% if num == page_obj.number %}
+              <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+              {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+              <li class="page-item">
+                <a class="page-link"
+                   href="?page={{ num }}&q={{ filtro_q }}&start_date={{ filtro_start }}&end_date={{ filtro_end }}&proveedor={{ filtro_proveedor }}">
+                  {{ num }}
+                </a>
+              </li>
+              {% endif %}
+            {% endfor %}
+            {% if page_obj.has_next %}
+            <li class="page-item">
+              <a class="page-link"
+                 href="?page={{ page_obj.next_page_number }}&q={{ filtro_q }}&start_date={{ filtro_start }}&end_date={{ filtro_end }}&proveedor={{ filtro_proveedor }}">
+                &raquo;
+              </a>
+            </li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- JS: proveedor -> lista de órdenes + saldo -->
+<script>
+(function(){
+  const provSelect   = document.getElementById('provAbono');
+  const ordenSelect  = document.getElementById('id_orden');   // campo del form
+  const saldoSpan    = document.getElementById('saldoOrden');
+  const montoInput   = document.getElementById('id_monto');
+  const tablaBody    = document.getElementById('tablaOrdenesProv');
+
+  function clearOrdenes(){
+    if (ordenSelect){
+      ordenSelect.innerHTML = '<option value="">Selecciona una orden…</option>';
+    }
+    if (tablaBody){
+      tablaBody.innerHTML =
+        '<tr><td colspan="3" class="text-center text-muted py-2">Sin órdenes para este proveedor.</td></tr>';
+    }
+    if (saldoSpan) saldoSpan.textContent = '—';
+    if (montoInput) montoInput.value = '';
+  }
+
+  function loadOrdenes(){
+    const provId = provSelect.value;
+    clearOrdenes();
+    if (!provId) return;
+
+    fetch("{% url 'compras:ordenes_por_proveedor_api' %}?proveedor_id=" + provId)
+      .then(r => r.json())
+      .then(data => {
+        if (!data.length){
+          return;
+        }
+        // llenar select de ordenes
+        if (ordenSelect){
+          ordenSelect.innerHTML = '<option value="">Selecciona una orden…</option>';
+        }
+        const rows = [];
+        data.forEach(o => {
+          if (ordenSelect){
+            const opt = document.createElement('option');
+            opt.value = o.id;
+            opt.textContent = o.label;
+            opt.dataset.saldo = o.saldo;
+            ordenSelect.appendChild(opt);
+          }
+          rows.push(
+            `<tr>
+              <td>OC-${o.id}</td>
+              <td>${o.label.split('·')[1] || ''}</td>
+              <td class="text-end">$ ${parseFloat(o.saldo).toFixed(2)}</td>
+            </tr>`
+          );
+        });
+        if (tablaBody){
+          tablaBody.innerHTML = rows.join('');
+        }
+      });
+  }
+
+  function updateSaldo(){
+    if (!ordenSelect) return;
+    const sel = ordenSelect.options[ordenSelect.selectedIndex];
+    const saldo = sel && sel.dataset.saldo ? parseFloat(sel.dataset.saldo) : 0;
+    saldoSpan.textContent = saldo ? ('$ ' + saldo.toFixed(2)) : '—';
+    if (montoInput){
+      montoInput.max = saldo || '';
+      if (montoInput.value && parseFloat(montoInput.value) > saldo){
+        montoInput.value = saldo.toFixed(2);
+      }
+    }
+  }
+
+  if (provSelect){
+    provSelect.addEventListener('change', loadOrdenes);
+  }
+  if (ordenSelect){
+    ordenSelect.addEventListener('change', updateSaldo);
+  }
+})();
+</script>
+
+{% endblock %}

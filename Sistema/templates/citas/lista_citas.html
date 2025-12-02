@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Citas – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --brand-green:#078B75; --brand-orange:#FF7A00; --accent:#0aa78f;
+    --bg:#f6faf9; --text:#0f172a; --muted:#64748b; --border:#e3e9ed;
+    --card:#ffffff; --shadow-sm:0 4px 16px rgba(15,23,42,.08);
+  }
+
+  .page{ background:var(--bg); border-radius:20px; padding:20px }
+
+  /* HERO */
+  .hero{
+    position:relative; overflow:hidden; border-radius:18px; padding:20px 18px; color:#fff;
+    background:
+      radial-gradient(900px 480px at -10% -30%, rgba(255,140,0,.28), transparent 40%),
+      radial-gradient(900px 480px at 120% -20%, rgba(7,139,117,.35), transparent 42%),
+      linear-gradient(120deg, var(--brand-green), var(--accent));
+    box-shadow:0 18px 45px rgba(15,23,42,.25);
+  }
+  .hero h1{ margin:0 0 4px; font-weight:900; letter-spacing:.3px }
+  .hero p{ margin:0; opacity:.95 }
+  .hero .btn{ border-radius:12px; }
+
+  /* Tarjeta tabla */
+  .card-lite{
+    background:var(--card); border-radius:18px; border:1px solid var(--border);
+    box-shadow:var(--shadow-sm);
+  }
+
+  .table thead th{
+    background:#f8fafc; font-size:.82rem; text-transform:uppercase;
+    letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border);
+  }
+  .table tbody tr:nth-child(odd){ background:#fbfdfc }
+  .table tbody tr:hover{ background:#f1faf6 }
+
+  .badge-estado{ font-size:.78rem; }
+
+  .pill-count{
+    display:inline-flex; align-items:center; gap:.35rem;
+    background:#ecfdf5; color:#047857; border-radius:999px;
+    padding:.2rem .6rem; font-size:.8rem; font-weight:600;
+    border:1px solid #bbf7d0;
+  }
+
+  .filter-chips .btn{
+    border-radius:999px; font-size:.8rem; padding:.3rem .75rem;
+  }
+
+  /* Dropdown de estado */
+  .estado-wrap{
+    display:flex; align-items:center; gap:.35rem;
+  }
+  .btn-estado-toggle{
+    border-radius:999px; padding:.1rem .6rem; font-size:.75rem;
+  }
+</style>
+
+<div class="page">
+
+  <!-- HERO -->
+  <section class="hero mb-3">
+    <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
+      <div>
+        <h1>Agenda de citas</h1>
+        <p>Revisa las citas programadas y organiza mejor tu día.</p>
+        <span class="pill-count mt-2">
+          <i class="bi bi-calendar-week"></i>
+          {{ citas|length }} citas registradas
+        </span>
+      </div>
+      <div class="d-flex flex-column flex-sm-row gap-2">
+        <a href="{% url 'citas:nueva_cita' %}" class="btn btn-light btn-sm fw-semibold">
+          <i class="bi bi-plus-lg me-1"></i> Nueva cita
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Filtros rápidos -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+    <div class="filter-chips btn-group" role="group" aria-label="Filtros de estado">
+      <button type="button" class="btn btn-outline-secondary btn-sm active" data-filter="todos">Todas</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" data-filter="PENDIENTE">Pendientes</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" data-filter="REALIZADA">Realizadas</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" data-filter="CANCELADA">Canceladas</button>
+    </div>
+    <div class="input-group" style="max-width:260px;">
+      <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+      <input type="text" id="buscadorCitas" class="form-control form-control-sm"
+             placeholder="Buscar cliente o mascota…">
+    </div>
+  </div>
+
+  <!-- TABLA -->
+  <div class="card-lite">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Hora</th>
+            <th>Cliente</th>
+            <th>Mascota</th>
+            <th class="text-center">Estado</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyCitas">
+          {% for c in citas %}
+          <tr data-estado="{{ c.estado }}" data-texto="{{ c.cliente }} {{ c.mascota }}" data-id="{{ c.id }}">
+            <td>{{ c.fecha|date:"d/m/Y" }}</td>
+            <td>{{ c.hora|time:"H:i" }}</td>
+            <td>{{ c.cliente }}</td>
+            <td>{{ c.mascota }}</td>
+            <td class="text-center">
+              <div class="estado-wrap justify-content-center">
+                <!-- Badge de estado dinámico -->
+                <span class="badge badge-estado estado-badge
+                  {% if c.estado == 'PENDIENTE' %}
+                    bg-warning-subtle text-warning-emphasis border
+                  {% elif c.estado == 'REALIZADA' %}
+                    bg-success-subtle text-success-emphasis border
+                  {% elif c.estado == 'CANCELADA' %}
+                    bg-danger-subtle text-danger-emphasis border
+                  {% else %}
+                    bg-secondary-subtle text-secondary-emphasis border
+                  {% endif %}
+                ">
+                  <span class="estado-text">
+                    {% if c.estado == 'PENDIENTE' %}
+                      <i class="bi bi-clock-history me-1"></i>{{ c.get_estado_display }}
+                    {% elif c.estado == 'REALIZADA' %}
+                      <i class="bi bi-check-circle me-1"></i>{{ c.get_estado_display }}
+                    {% elif c.estado == 'CANCELADA' %}
+                      <i class="bi bi-x-circle me-1"></i>{{ c.get_estado_display }}
+                    {% else %}
+                      {{ c.get_estado_display }}
+                    {% endif %}
+                  </span>
+                </span>
+
+                <!-- Dropdown para cambiar estado -->
+                <div class="dropdown">
+                  <button class="btn btn-outline-secondary btn-sm btn-estado-toggle"
+                          type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-sliders"></i>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button class="dropdown-item estado-option" type="button"
+                                data-estado="PENDIENTE">
+                      <i class="bi bi-clock-history me-1"></i> Pendiente
+                    </button></li>
+                    <li><button class="dropdown-item estado-option" type="button"
+                                data-estado="REALIZADA">
+                      <i class="bi bi-check-circle me-1"></i> Realizada
+                    </button></li>
+                    <li><button class="dropdown-item estado-option" type="button"
+                                data-estado="CANCELADA">
+                      <i class="bi bi-x-circle me-1"></i> Cancelada
+                    </button></li>
+                  </ul>
+                </div>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center py-4 text-muted">
+              <i class="bi bi-emoji-smile"></i> No hay citas agendadas.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  (function(){
+    const rows = Array.from(document.querySelectorAll('#tbodyCitas tr[data-estado]'));
+    const filterButtons = document.querySelectorAll('.filter-chips .btn');
+    const searchInput = document.getElementById('buscadorCitas');
+
+    // CSRF helper
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    function aplicarFiltros(){
+      const activo = document.querySelector('.filter-chips .btn.active');
+      const estado = activo ? activo.dataset.filter : 'todos';
+      const term = (searchInput.value || '').toLowerCase();
+
+      rows.forEach(tr => {
+        const est = tr.dataset.estado;
+        const txt = (tr.dataset.texto || '').toLowerCase();
+        const coincideEstado = (estado === 'todos') || (est === estado);
+        const coincideTexto = !term || txt.includes(term);
+        tr.style.display = (coincideEstado && coincideTexto) ? '' : 'none';
+      });
+    }
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        aplicarFiltros();
+      });
+    });
+
+    if (searchInput){
+      searchInput.addEventListener('input', () => {
+        aplicarFiltros();
+      });
+    }
+
+    // 🔁 Cambio de estado vía AJAX
+    document.querySelectorAll('.estado-option').forEach(btn => {
+      btn.addEventListener('click', function(){
+        const nuevoEstado = this.dataset.estado;
+        const tr = this.closest('tr');
+        const citaId = tr.dataset.id;
+
+        fetch("{% url 'citas:ajax_actualizar_estado' %}", {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": csrftoken,
+            "X-Requested-With": "XMLHttpRequest",
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({id: citaId, estado: nuevoEstado})
+        })
+        .then(r => r.json())
+        .then(data => {
+          if (!data.ok){
+            alert(data.error || "No se pudo actualizar el estado.");
+            return;
+          }
+          // Actualizar atributo data-estado
+          tr.dataset.estado = data.nuevo_estado;
+
+          // Actualizar badge (color + texto)
+          const badge = tr.querySelector('.estado-badge');
+          const spanText = tr.querySelector('.estado-text');
+
+          badge.className = 'badge badge-estado estado-badge border';
+
+          if (data.nuevo_estado === 'PENDIENTE'){
+            badge.classList.add('bg-warning-subtle','text-warning-emphasis');
+            spanText.innerHTML = '<i class="bi bi-clock-history me-1"></i>' + data.estado_display;
+          } else if (data.nuevo_estado === 'REALIZADA'){
+            badge.classList.add('bg-success-subtle','text-success-emphasis');
+            spanText.innerHTML = '<i class="bi bi-check-circle me-1"></i>' + data.estado_display;
+          } else if (data.nuevo_estado === 'CANCELADA'){
+            badge.classList.add('bg-danger-subtle','text-danger-emphasis');
+            spanText.innerHTML = '<i class="bi bi-x-circle me-1"></i>' + data.estado_display;
+          } else {
+            badge.classList.add('bg-secondary-subtle','text-secondary-emphasis');
+            spanText.textContent = data.estado_display;
+          }
+
+          // Reaplicar filtros por si estábamos viendo solo pendientes, etc.
+          aplicarFiltros();
+        })
+        .catch(() => alert("Error de comunicación con el servidor."));
+      });
+    });
+
+  })();
+</script>
+{% endblock %}

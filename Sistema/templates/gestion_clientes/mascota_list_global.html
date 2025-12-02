@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Mascotas – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --brand-green:#078B75; --brand-orange:#FF7A00; --accent:#0aa78f;
+    --bg:#f6faf9; --text:#0f172a; --muted:#64748b; --border:#e3e9ed;
+    --card:#ffffff; --shadow-sm:0 4px 16px rgba(15,23,42,.08);
+  }
+  .page{ background:var(--bg); border-radius:20px; padding:20px }
+
+  .hero{
+    position:relative; overflow:hidden; border-radius:18px; padding:20px 18px; color:#fff;
+    background:
+      radial-gradient(900px 480px at -10% -30%, rgba(255,140,0,.28), transparent 40%),
+      radial-gradient(900px 480px at 120% -20%, rgba(7,139,117,.35), transparent 42%),
+      linear-gradient(120deg, var(--brand-green), var(--accent));
+    box-shadow:0 18px 45px rgba(15,23,42,.25);
+  }
+  .hero h1{ margin:0 0 4px; font-weight:900; letter-spacing:.3px }
+  .hero p{ margin:0; opacity:.95 }
+
+  .card-lite{
+    background:var(--card); border-radius:18px; border:1px solid var(--border);
+    box-shadow:var(--shadow-sm);
+  }
+
+  .table thead th{
+    background:#f8fafc; font-size:.82rem; text-transform:uppercase;
+    letter-spacing:.05em; color:var(--muted); border-bottom:1px solid var(--border);
+  }
+  .table tbody tr:nth-child(odd){ background:#fbfdfc }
+  .table tbody tr:hover{ background:#f1faf6 }
+
+  .badge-chip{
+    font-size:.75rem; border-radius:999px; padding:.15rem .55rem;
+    border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8;
+  }
+</style>
+
+<div class="page">
+
+  <!-- HERO -->
+  <section class="hero mb-3">
+    <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
+      <div>
+        <h1>Mascotas</h1>
+        <p>Lista global de pacientes para acceder rápido a su historial clínico.</p>
+        <span class="badge-chip">
+          <i class="bi bi-paw me-1"></i>
+          {{ page_obj.paginator.count }} mascotas registradas
+        </span>
+      </div>
+      <div class="d-flex flex-column flex-sm-row gap-2">
+        <a href="{% url 'gestion_clientes:cliente_list' %}" class="btn btn-light btn-sm">
+          <i class="bi bi-people me-1"></i> Ver clientes
+        </a>
+        <a href="{% url 'principal' %}" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-house"></i> Principal
+        </a>
+      </div>
+    </div>
+
+    <!-- Buscador -->
+    <form class="row g-2 mt-3" method="get" action="">
+      <div class="col-12 col-md-8">
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+          <input name="q" class="form-control"
+                 placeholder="Buscar por nombre de mascota, raza o cliente…"
+                 value="{{ q|default_if_none:'' }}">
+        </div>
+      </div>
+      <div class="col-12 col-md-4 d-grid">
+        <button class="btn btn-light fw-semibold">
+          Buscar
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- TABLA -->
+  <div class="card-lite">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Mascota</th>
+            <th>Cliente</th>
+            <th>Especie / Raza</th>
+            <th>Edad</th>
+            <th class="text-center">Historial</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in mascotas %}
+          <tr>
+            <td>
+              <strong>{{ m.nombre }}</strong>
+            </td>
+            <td>
+              {{ m.cliente.nombre }} {{ m.cliente.apellido }}
+              {% if m.cliente.cedula %}
+                <div class="small text-muted">CI/RUC: {{ m.cliente.cedula }}</div>
+              {% endif %}
+            </td>
+            <td>
+              {% if m.especie or m.raza %}
+                {{ m.especie|default:"" }}
+                {% if m.raza %} – {{ m.raza }}{% endif %}
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if m.edad %}
+                {{ m.edad }}
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              <a href="{% url 'gestion_clientes:historial_mascota' m.id %}"
+                 class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-journal-medical me-1"></i> Ver historial
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center py-4 text-muted">
+              <i class="bi bi-emoji-smile"></i> No hay mascotas registradas.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PAGINACIÓN -->
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex justify-content-between align-items-center p-3 border-top small">
+      <div>
+        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+      </div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}">
+              «
+            </a>
+          </li>
+          {% else %}
+          <li class="page-item disabled"><span class="page-link">«</span></li>
+          {% endif %}
+
+          {% for num in page_obj.paginator.page_range %}
+            {% if num == page_obj.number %}
+              <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ num }}{% if q %}&q={{ q }}{% endif %}">{{ num }}</a>
+              </li>
+            {% endif %}
+          {% endfor %}
+
+          {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}">
+              »
+            </a>
+          </li>
+          {% else %}
+          <li class="page-item disabled"><span class="page-link">»</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

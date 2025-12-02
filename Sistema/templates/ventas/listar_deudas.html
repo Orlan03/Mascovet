@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Deudas Pendientes{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- Header -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge rounded-pill text-bg-success" style="font-size:1rem;"><i class="bi bi-cash-coin"></i></span>
+      <h2 class="m-0">Deudas pendientes (agrupadas por cliente)</h2>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-secondary" id="btnImprimir"><i class="bi bi-printer"></i> Imprimir</button>
+      <button class="btn btn-success" id="btnExportCsv"><i class="bi bi-filetype-csv"></i> Exportar CSV</button>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+      <div class="input-group" style="max-width:340px">
+        <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+        <input type="text" id="buscadorCliente" class="form-control" placeholder="Buscar cliente, cédula…">
+      </div>
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" id="toggleSoloConSaldo" checked>
+        <label class="form-check-label" for="toggleSoloConSaldo">Solo con saldo &gt; 0</label>
+      </div>
+      <div class="ms-auto d-flex gap-4">
+        <div class="text-muted">Total adeudado: <strong>$ <span id="totalAdeudado">0,00</span></strong></div>
+        <div class="text-muted">Clientes con deuda: <strong><span id="conteoClientes">0</span></strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla agrupada -->
+  <div class="card shadow border-0">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0" id="tablaDeudas">
+        <thead class="table-light">
+          <tr>
+            <th class="text-start">Cliente</th>
+            <th class="text-start">CI/RUC</th>
+            <th class="text-end">Total</th>
+            <th class="text-end">Saldo</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          {% for g in grupos %}
+          {% with c=g.cliente %}
+          <tr class="fila-cliente"
+              data-cliente="{{ c.nombre }} {{ c.apellido }}"
+              data-cedula="{{ c.cedula }}"
+              data-total="{{ g.total_sum }}"
+              data-saldo="{{ g.saldo_sum }}">
+            <td class="text-start">
+              <div class="fw-semibold">{{ c.nombre }} {{ c.apellido }}</div>
+              <div class="text-muted small">{{ c.telefono|default:"—" }}</div>
+            </td>
+            <td class="text-start">{{ c.cedula|default:"—" }}</td>
+            <td class="text-end">$ {{ g.total_sum|floatformat:2 }}</td>
+            <td class="text-end">
+              <span class="badge {% if g.saldo_sum > 0 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                $ {{ g.saldo_sum|floatformat:2 }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group btn-group-sm">
+                <a href="{% url 'ventas:historial_ventas_cliente' c.id %}" class="btn btn-outline-secondary">
+                  <i class="bi bi-clock-history"></i> Historial
+                </a>
+                <button class="btn btn-outline-primary btn-toggle" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#detalle-{{ c.id }}" aria-expanded="false" aria-controls="detalle-{{ c.id }}">
+                  <i class="bi bi-caret-down-square"></i> Ver detalle
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Acordeón con Documentos y Productos -->
+          <tr class="collapse" id="detalle-{{ c.id }}">
+            <td colspan="5">
+              <div class="p-2 p-md-3 border rounded">
+                <h6 class="mb-3">Documentos del cliente</h6>
+                <div class="table-responsive">
+                  <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                      <tr>
+                        <th class="text-start">Documento</th>
+                        <th class="text-center">Fecha</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-end">Saldo</th>
+                        <th>Productos</th>
+                        <th class="text-center">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for n in g.documentos %}
+                      <tr>
+                        <td class="text-start">
+                          {% if n.es_factura %}
+                            <span class="badge bg-primary-subtle text-primary me-1">{{ n.tipo }}</span>
+                            <a href="{% url 'ventas:detalle_factura' n.factura_id %}" class="link-primary text-decoration-none">#{{ n.numero }}</a>
+                          {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary me-1">{{ n.tipo }}</span>
+                            {# OJO: aquí asumo que tu URL de nota recibe el número. Si recibe pk, cambia n.numero por n.nota_id #}
+                            <a href="{% url 'ventas:detalle_nota' n.numero %}" class="link-primary text-decoration-none">#{{ n.numero }}</a>
+                          {% endif %}
+                        </td>
+                        <td class="text-center">{{ n.fecha|date:"d/m/Y" }}</td>
+                        <td class="text-end">$ {{ n.total|floatformat:2 }}</td>
+                        <td class="text-end">
+                          <span class="badge {% if n.saldo > 0 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                            $ {{ n.saldo|floatformat:2 }}
+                          </span>
+                        </td>
+                        <td>
+                          {% if n.detalles %}
+                          <ul class="mb-0 small">
+                            {% for d in n.detalles %}
+                              <li>
+                                <span class="text-muted">{{ d.producto.codigo }}</span> –
+                                {{ d.producto.nombre }} ·
+                                {{ d.cantidad }} × $ {{ d.precio_unitario|floatformat:2 }}
+                                <strong>= $ {{ d.subtotal|floatformat:2 }}</strong>
+                                {% if d.producto.tiene_iva %}
+                                  <span class="badge bg-success-subtle text-success ms-1">IVA 15%</span>
+                                {% else %}
+                                  <span class="badge bg-secondary-subtle text-secondary ms-1">Sin IVA</span>
+                                {% endif %}
+                              </li>
+                            {% endfor %}
+                          </ul>
+                          {% else %}
+                            <span class="text-muted">—</span>
+                          {% endif %}
+                        </td>
+                        <td class="text-center">
+                          <a href="{% url 'ventas:registrar_abono' n.deuda_id %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-plus-circle"></i> Abonar
+                          </a>
+
+                          {% if n.es_factura %}
+                            <a href="{% url 'ventas:detalle_factura' n.factura_id %}" class="btn btn-sm btn-outline-secondary">
+                              <i class="bi bi-receipt"></i> Ver factura
+                            </a>
+                          {% else %}
+                            <a href="{% url 'ventas:detalle_nota' n.numero %}" class="btn btn-sm btn-outline-secondary">
+                              <i class="bi bi-receipt"></i> Ver nota
+                            </a>
+                          {% endif %}
+                        </td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </td>
+          </tr>
+          {% endwith %}
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center py-4 text-muted">
+              <i class="bi bi-emoji-smile"></i> No hay deudas pendientes.
+            </td>
+          </tr>
+          {% endfor %}
+
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script>
+const $  = (q, c=document) => c.querySelector(q);
+const $$ = (q, c=document) => [...c.querySelectorAll(q)];
+function debounce(fn, d=300){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), d) } }
+function money(v){ return Number(v||0).toLocaleString('es-EC',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function recalcTotals(){
+  const rows = $$('#tablaDeudas tbody tr.fila-cliente');
+  let total = 0, clientes = 0;
+  rows.forEach(tr=>{
+    const saldo = parseFloat(tr.dataset.saldo||0);
+    if (tr.style.display !== 'none' && (!$('#toggleSoloConSaldo').checked || saldo > 0.0001)){
+      clientes += 1;
+      total += saldo;
+    }
+  });
+  $('#totalAdeudado').textContent = money(total);
+  $('#conteoClientes').textContent = clientes;
+}
+
+function applyFilters(){
+  const term = ($('#buscadorCliente').value||'').toLowerCase();
+  const solo = $('#toggleSoloConSaldo').checked;
+
+  $$('#tablaDeudas tbody tr.fila-cliente').forEach(tr=>{
+    const text = (tr.dataset.cliente + ' ' + tr.dataset.cedula).toLowerCase();
+    const saldo = parseFloat(tr.dataset.saldo||0);
+    const visible = text.includes(term) && (!solo || saldo > 0.0001);
+    tr.style.display = visible ? '' : 'none';
+    // Colapsar su detalle si se oculta
+    const id = tr.nextElementSibling?.id;
+    if (!visible && id && tr.nextElementSibling.classList.contains('show')){
+      const collapse = bootstrap.Collapse.getOrCreateInstance('#'+id);
+      collapse.hide();
+    }
+  });
+
+  recalcTotals();
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  applyFilters();
+
+  $('#buscadorCliente').addEventListener('input', debounce(applyFilters, 250));
+  $('#toggleSoloConSaldo').addEventListener('change', applyFilters);
+
+  $('#btnImprimir').addEventListener('click', ()=>window.print());
+  $('#btnExportCsv').addEventListener('click', ()=>{
+    const headers = ['Cliente','CI/RUC','Total','Saldo'];
+    const rows = $$('#tablaDeudas tbody tr.fila-cliente').filter(tr => tr.style.display !== 'none')
+      .map(tr => [
+        tr.dataset.cliente,
+        tr.dataset.cedula,
+        Number(tr.dataset.total||0).toFixed(2),
+        Number(tr.dataset.saldo||0).toFixed(2),
+      ]);
+    const csv = '\uFEFF' + headers.join(',') + '\n' + rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+    a.download = 'deudas_por_cliente.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+});
+</script>
+{% endblock %}

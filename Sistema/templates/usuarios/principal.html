@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    /* Colores del logo */
+    --brand-green: #078B75;   /* verde principal */
+    --brand-orange:#FF7A00;   /* naranja acento */
+    --bg: #f7faf9;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e6ebef;
+    --card-bg: #ffffffcc;     /* glass */
+    --shadow-sm: 0 2px 8px rgba(2,6,23,.06);
+    --shadow-lg: 0 18px 45px rgba(2,6,23,.12);
+  }
+
+  /* Modo oscuro básico si el body tiene .dark */
+  body.dark :root, :root.dark {
+    --bg:#0f172a; --text:#e5e7eb; --muted:#94a3b8; --border:#1f2937; --card-bg:#0b1220cc;
+  }
+
+  .page-wrap{ background: var(--bg); border-radius: 20px; padding: 20px }
+
+  /* HERO */
+  .hero {
+    border-radius: 18px;
+    padding: 24px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(1200px 1200px at -10% -20%, rgba(255,255,255,.22), transparent 60%),
+      linear-gradient(120deg, var(--brand-green) 0%, #0aa78f 55%, var(--brand-orange) 120%);
+    box-shadow: var(--shadow-lg);
+  }
+  .hero::after{
+    content:"";
+    position:absolute; inset:-30% -10% auto -10%; height:240%;
+    background:
+      radial-gradient(closest-side, rgba(255,255,255,.25), transparent 65%) 0 0/220px 220px,
+      radial-gradient(closest-side, rgba(255,255,255,.12), transparent 65%) 120px 120px/220px 220px;
+    opacity:.35; transform: rotate(8deg); pointer-events:none;
+  }
+  .hero h1{ margin:0 0 6px; font-weight:900; letter-spacing:.2px }
+  .hero p { margin:0; opacity:.95 }
+  .hero .quick-actions .btn{
+    background: #ffffff15; border: 1px solid #ffffff30; color:#fff;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  .hero .quick-actions .btn:hover{ background:#ffffff25; border-color:#ffffff60 }
+
+  /* Tarjetas de KPIs (opcionales) */
+  .kpi {
+    background: var(--card-bg); border:1px solid var(--border);
+    border-radius: 18px; padding: 18px; height: 100%;
+    box-shadow: var(--shadow-sm); backdrop-filter: blur(8px);
+    transition: transform .12s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .kpi:hover{ transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color:#d7dee5 }
+  .kpi h6{ margin:0; font-weight:800; font-size:.9rem; color: var(--muted) }
+  .kpi .val{ font-size:1.6rem; font-weight:900; line-height:1.2; color: var(--text) }
+  .trend{
+    display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:.9rem;
+    padding:4px 10px; border-radius:999px; background:#10b9811a; color:#065f46; border:1px solid #10b98133
+  }
+  .trend.down{ background:#ef44441a; color:#7f1d1d; border-color:#ef444433 }
+
+  /* GRID de módulos */
+  .modules{ padding-top: 6px }
+  .tile{
+    display:block; text-decoration:none; color:inherit;
+    background: var(--card-bg); border:1px solid var(--border);
+    border-radius:20px; box-shadow: var(--shadow-sm);
+    padding:22px 18px; height:100%; position:relative; overflow:hidden;
+    transition: transform .12s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease;
+  }
+  .tile:focus{ outline: 3px solid #22d3ee55 }
+  .tile::before{
+    content:"";
+    position:absolute; left:0; right:0; top:0; height:4px;
+    background:linear-gradient(90deg, var(--brand-green), var(--brand-orange));
+    opacity:.95;
+  }
+  .tile:hover{
+    transform: translateY(-4px);
+    border-color: #cbd5e1;
+    box-shadow: var(--shadow-lg);
+  }
+  .tile-ico{
+    width:64px; height:64px; border-radius:14px;
+    display:grid; place-items:center; margin-bottom:12px;
+    background: conic-gradient(from 180deg at 50% 50%, #ecfdf5, #fff7ed);
+    border:1px solid #e2e8f0;
+  }
+  .tile h5{ margin:2px 0 4px; font-weight:900 }
+  .tile p { margin:0; color: var(--muted) }
+
+  /* micro-animación */
+  .fade{ opacity:0; transform:translateY(8px); animation:fadeIn .30s ease forwards }
+  .d1{animation-delay:.05s}.d2{animation-delay:.1s}.d3{animation-delay:.15s}.d4{animation-delay:.2s}.d5{animation-delay:.25s}
+  @keyframes fadeIn{ to{ opacity:1; transform:none } }
+
+  /* mini progress para módulos (decorativo) */
+  .mini-bar{ height:6px; border-radius:999px; background:#e2e8f0; overflow:hidden; margin-top:10px }
+  .mini-bar > span{ display:block; height:100%; width:40%; background: linear-gradient(90deg, var(--brand-green), var(--brand-orange)) }
+
+  /* Avatar/logo */
+  .logo-ring{
+    width:72px; height:72px; border-radius:50%;
+    background:#fff; border:3px solid #ffffff66; display:grid; place-items:center;
+    box-shadow: 0 8px 25px rgba(0,0,0,.12);
+  }
+  .logo-ring img{ width:56px; height:56px; object-fit:contain }
+</style>
+
+<div class="page-wrap">
+
+  <!-- HERO -->
+  <section class="hero mb-3 mb-md-4">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="logo-ring">
+          <img src="{% static 'img/mascovet-logo.png' %}" alt="MascotVet" onerror="this.style.display='none'">
+        </div>
+        <div>
+          <h1 class="mb-1">Hola, {% firstof user.get_full_name user.get_username user.email "Usuario" %}</h1>
+          <p>Gestiona tu centro veterinario desde un solo lugar.</p>
+        </div>
+      </div>
+
+      <div class="quick-actions d-flex gap-2">
+        <a href="{% url 'ventas:nueva_nota' %}" class="btn btn-sm">
+
+          <i class="bi bi-receipt-cutoff me-1"></i> Nueva venta
+        </a>
+        <a href="{% url 'citas:crear_cita' %}" class="btn btn-sm">
+          <i class="bi bi-calendar-plus me-1"></i> Nueva cita
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- KPIs (opcionales: renderizan si llegan variables) -->
+  <section class="mb-3 mb-md-4">
+    <div class="row g-3 g-md-4">
+      <div class="col-6 col-md-3">
+        <div class="kpi">
+          <h6>Clientes</h6>
+          <div class="d-flex align-items-end justify-content-between mt-1">
+            <div class="val">{{ total_clientes|default:0 }}</div>
+            <span class="trend {% if clientes_trend < 0 %}down{% endif %}">
+              <i class="bi {% if clientes_trend < 0 %}bi-caret-down-fill{% else %}bi-caret-up-fill{% endif %}"></i>
+              {{ clientes_trend|default:0 }}%
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi">
+          <h6>Mascotas</h6>
+          <div class="d-flex align-items-end justify-content-between mt-1">
+            <div class="val">{{ total_mascotas|default:0 }}</div>
+            <span class="trend"><i class="bi bi-caret-up-fill"></i>{{ mascotas_trend|default:0 }}%</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi">
+          <h6>Ventas del mes</h6>
+          <div class="d-flex align-items-end justify-content-between mt-1">
+            <div class="val">${{ ventas_mes|default:"0.00" }}</div>
+            <span class="trend"><i class="bi bi-caret-up-fill"></i>{{ ventas_trend|default:0 }}%</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi">
+          <h6>Citas hoy</h6>
+          <div class="d-flex align-items-end justify-content-between mt-1">
+            <div class="val">{{ citas_hoy|default:0 }}</div>
+            <span class="trend {% if citas_trend < 0 %}down{% endif %}">
+              <i class="bi {% if citas_trend < 0 %}bi-caret-down-fill{% else %}bi-caret-up-fill{% endif %}"></i>
+              {{ citas_trend|default:0 }}%
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÓDULOS -->
+  <section class="modules">
+    <div class="row g-3 g-md-4">
+
+      <div class="col-6 col-md-4 col-lg-3">
+        <a class="tile fade d1" href="{% url 'inventario:inventario_dashboard' %}" aria-label="Inventario">
+          <div class="tile-ico"><i class="bi bi-box-seam fs-3"></i></div>
+          <h5>Inventario</h5>
+          <p>Productos, stock e insumos.</p>
+          <div class="mini-bar"><span style="width:55%"></span></div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-3">
+        <a class="tile fade d2" href="{% url 'gestion_clientes:dashboard' %}" aria-label="Clientes">
+          <div class="tile-ico"><i class="bi bi-people fs-3"></i></div>
+          <h5>Clientes</h5>
+          <p>Personas, mascotas e historial.</p>
+          <div class="mini-bar"><span style="width:70%"></span></div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-3">
+        <a class="tile fade d3" href="{% url 'ventas:ventas_dashboard' %}" aria-label="Ventas">
+          <div class="tile-ico"><i class="bi bi-cash-coin fs-3"></i></div>
+          <h5>Ventas</h5>
+          <p>Facturación y pagos.</p>
+          <div class="mini-bar"><span style="width:62%"></span></div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-3">
+        <a class="tile fade d4" href="{% url 'citas:lista_citas' %}" aria-label="Citas">
+          <div class="tile-ico"><i class="bi bi-calendar-event fs-3"></i></div>
+          <h5>Citas</h5>
+          <p>Agenda y recordatorios.</p>
+          <div class="mini-bar"><span style="width:48%"></span></div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-3">
+        <a class="tile fade d5" href="{% url 'compras:dashboard' %}" aria-label="Compras">
+          <div class="tile-ico"><i class="bi bi-cart3 fs-3"></i></div>
+          <h5>Compras</h5>
+          <p>Proveedores y órdenes.</p>
+          <div class="mini-bar"><span style="width:40%"></span></div>
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+</div>
+{% endblock %}

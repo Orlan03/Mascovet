@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Factura {{ factura.numero }} – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  .invoice-page{
+    background:#f3f6fb;
+    padding:2rem 0;
+  }
+  .invoice-card{
+    max-width: 900px;
+    margin:0 auto;
+    background:#ffffff;
+    border-radius:18px;
+    border:1px solid #e2e8f0;
+    box-shadow:0 18px 45px rgba(15,23,42,.12);
+    padding:2rem 2.2rem 1.8rem;
+  }
+  @media (max-width: 768px){
+    .invoice-card{ padding:1.4rem 1.2rem; border-radius:12px; }
+  }
+
+  .invoice-header{
+    display:flex;
+    justify-content:space-between;
+    gap:1.5rem;
+    border-bottom:1px solid #e2e8f0;
+    padding-bottom:1rem;
+    margin-bottom:1rem;
+  }
+  .brand-block h3{
+    font-weight:900;
+    letter-spacing:.3px;
+    margin-bottom:.1rem;
+  }
+  .brand-sub{
+    font-size:.82rem;
+    color:#64748b;
+  }
+  .invoice-meta{
+    text-align:right;
+    font-size:.85rem;
+    color:#475569;
+  }
+  .invoice-meta h5{
+    margin:0 0 .3rem;
+    font-weight:800;
+  }
+  .badge-soft{
+    display:inline-flex;
+    align-items:center;
+    gap:.25rem;
+    padding:.15rem .55rem;
+    border-radius:999px;
+    font-size:.75rem;
+    border:1px solid #cbd5f5;
+    background:#eff4ff;
+    color:#1d4ed8;
+  }
+  .badge-soft-success{
+    border-color:#bbf7d0;
+    background:#ecfdf3;
+    color:#15803d;
+  }
+  .badge-soft-danger{
+    border-color:#fecaca;
+    background:#fef2f2;
+    color:#b91c1c;
+  }
+
+  .section-title{
+    font-size:.9rem;
+    text-transform:uppercase;
+    letter-spacing:.12em;
+    color:#94a3b8;
+    margin-bottom:.35rem;
+    font-weight:700;
+  }
+
+  .info-block{
+    display:flex;
+    justify-content:space-between;
+    gap:1.5rem;
+    margin-bottom:1rem;
+  }
+  .info-block small{
+    font-size:.82rem;
+    color:#64748b;
+  }
+
+  .table-invoice thead th{
+    font-size:.8rem;
+    text-transform:uppercase;
+    letter-spacing:.09em;
+    color:#94a3b8;
+    border-bottom:1px solid #e2e8f0;
+    background:#f8fafc;
+  }
+  .table-invoice tbody td{
+    font-size:.86rem;
+    vertical-align:middle;
+    border-bottom:1px dashed #e5e7eb;
+  }
+  .table-invoice tfoot td{
+    border-top:1px solid #e2e8f0;
+  }
+  .money{
+    font-variant-numeric: tabular-nums;
+  }
+
+  .totals-box{
+    max-width:260px;
+    margin-left:auto;
+    margin-top:1rem;
+    font-size:.9rem;
+  }
+  .totals-row{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:.15rem;
+  }
+  .totals-row span.label{
+    color:#64748b;
+  }
+  .totals-row span.value{
+    font-weight:700;
+  }
+  .totals-row.total{
+    font-size:1.05rem;
+    margin-top:.25rem;
+    padding-top:.35rem;
+    border-top:1px dashed #cbd5e1;
+  }
+
+  .footer-actions{
+    max-width:900px;
+    margin:1.2rem auto 0;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:.75rem;
+  }
+  .footer-actions .note{
+    font-size:.78rem;
+    color:#94a3b8;
+  }
+
+  @media print{
+    body{ background:#fff; }
+    .invoice-page{ padding:0; }
+    .invoice-card, .footer-actions{
+      box-shadow:none;
+      border-radius:0;
+      max-width:100%;
+      margin:0;
+    }
+    .footer-actions{ display:none; }
+    nav, header, .navbar, .sidebar{ display:none !important; }
+  }
+</style>
+
+<div class="invoice-page">
+  <div class="invoice-card">
+    <!-- ENCABEZADO -->
+    <div class="invoice-header">
+      <div class="brand-block">
+        <h3>MascotVet</h3>
+        <div class="brand-sub">
+          RUC: 0350176921001<br>
+          Azogues, 16 de abril<br>
+          Tel: 0989070990
+        </div>
+      </div>
+      <div class="invoice-meta">
+        <h5>Factura <span class="text-primary">#{{ factura.numero }}</span></h5>
+        <div>Fecha emisión: <strong>{{ factura.fecha }}</strong></div>
+        <div>Forma de pago:
+          {% if factura.forma_pago == "CREDITO" %}
+            <span class="badge-soft-danger"><i class="bi bi-clock-history"></i> Crédito</span>
+          {% else %}
+            <span class="badge-soft-success"><i class="bi bi-cash"></i> Contado</span>
+          {% endif %}
+        </div>
+        <div class="mt-1">
+          Estado:
+          {% if factura.estado == "ANULADA" %}
+            <span class="badge-soft-danger">{{ factura.get_estado_display }}</span>
+          {% else %}
+            <span class="badge-soft-success">{{ factura.get_estado_display }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- INFO CLIENTE + NOTA -->
+    <div class="info-block">
+      <div>
+        <div class="section-title">Datos del cliente</div>
+        <div class="fw-semibold">
+          {{ factura.cliente }}
+        </div>
+        {% if factura.cliente.cedula %}
+          <small>CI/RUC: {{ factura.cliente.cedula }}</small><br>
+        {% endif %}
+        {% if factura.cliente.direccion %}
+          <small>Dirección: {{ factura.cliente.direccion }}</small><br>
+        {% endif %}
+        {% if factura.cliente.telefono %}
+          <small>Teléfono: {{ factura.cliente.telefono }}</small><br>
+        {% endif %}
+        {% if factura.cliente.correo %}
+          <small>Correo: {{ factura.cliente.correo }}</small>
+        {% endif %}
+      </div>
+      <div class="text-end">
+        <div class="section-title">Referencia</div>
+        {% if factura.nota_venta %}
+          <small>Generada desde la nota de venta N° <strong>{{ factura.nota_venta.numero }}</strong></small><br>
+        {% endif %}
+        {% if factura.observacion %}
+          <small>Observación: {{ factura.observacion }}</small>
+        {% else %}
+          <small class="text-muted">Sin observaciones</small>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- DETALLE -->
+    <div class="mt-3">
+      <div class="section-title">Detalle de productos y servicios</div>
+      <div class="table-responsive">
+        <table class="table table-sm table-invoice">
+          <thead>
+            <tr>
+              <th>Producto / Servicio</th>
+              <th class="text-center">Cant.</th>
+              <th class="text-end">P. unitario</th>
+              <th class="text-end">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for det in factura.detalles.all %}
+            <tr>
+              <td>
+                {{ det.producto.nombre|default:det.producto }}
+                {% if det.producto.codigo %}
+                  <div class="text-muted small">Código: {{ det.producto.codigo }}</div>
+                {% endif %}
+              </td>
+              <td class="text-center">{{ det.cantidad }}</td>
+              <td class="text-end money">${{ det.precio_unitario }}</td>
+              <td class="text-end money">${{ det.subtotal }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="text-center text-muted py-3">
+                No hay detalles registrados en esta factura.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TOTALES -->
+      <div class="totals-box">
+        <div class="totals-row">
+          <span class="label">Subtotal</span>
+          <span class="value money">${{ factura.subtotal }}</span>
+        </div>
+        <div class="totals-row">
+          <span class="label">IVA 12%</span>
+          <span class="value money">${{ factura.iva }}</span>
+        </div>
+        <div class="totals-row total">
+          <span class="label">TOTAL A PAGAR</span>
+          <span class="value money">${{ factura.total }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTA FINAL -->
+    <div class="mt-4 pt-2 border-top" style="border-color:#e2e8f0 !important;">
+      <div class="d-flex justify-content-between align-items-center">
+        <small class="text-muted">
+          * Este documento es un comprobante interno para efectos académicos (tesis).<br>
+          No tiene validez tributaria ante el SRI.
+        </small>
+        <small class="text-muted">
+          Gracias por confiar en <strong>MascotVet</strong>.
+        </small>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACCIONES -->
+  <div class="footer-actions">
+    <div class="note">
+      Puedes imprimir esta página desde tu navegador o descargarla como PDF para tu tesis.
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'ventas:nueva_factura' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-plus-lg"></i> Nueva factura
+      </a>
+      <button onclick="window.print()" class="btn btn-light btn-sm">
+        <i class="bi bi-printer"></i> Imprimir / Guardar PDF
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}

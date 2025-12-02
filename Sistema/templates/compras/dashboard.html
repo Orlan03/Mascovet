@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Compras – Dashboard{% endblock %}
+{% block content %}
+
+<style>
+  :root{
+    --brand:#078B75; --ink:#0f172a; --muted:#64748b; --bg:#f6f9fc;
+    --tile:#ffffff; --ring:rgba(7,139,117,.18);
+  }
+  .mv-hero{
+    background:
+      radial-gradient(1100px 380px at 0% -20%, rgba(7,139,117,.08), transparent 44%),
+      linear-gradient(180deg, #fff 0%, var(--bg) 100%);
+    border-bottom:1px solid rgba(7,139,117,.12);
+  }
+  .mv-hero .wrap{
+    padding:22px 0;
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .mv-logo{ width:48px; height:48px; object-fit:contain; }
+  .mv-title{ margin:0; font-weight:800; letter-spacing:.2px; color:var(--ink) }
+  .mv-sub{ margin:.25rem 0 0; color:var(--muted) }
+
+  .mv-card{
+    border:1px solid #e9eef3;
+    background:#fff;
+    border-radius:18px;
+    box-shadow:0 14px 32px rgba(16,24,40,.08);
+  }
+  .stat{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .stat .ico{
+    width:44px;
+    height:44px;
+    border-radius:12px;
+    display:grid;
+    place-items:center;
+    background:#f2fbf8;
+    color:#0b8f79;
+    border:1px solid rgba(7,139,117,.22);
+  }
+</style>
+
+<section class="mv-hero">
+  <div class="container">
+    <div class="wrap">
+      <img class="mv-logo" src="{% static 'img/mascovet-logo.png' %}" alt="MascotVet"
+           onerror="this.style.display='none'">
+      <div>
+        <h1 class="mv-title h4">Compras</h1>
+        <p class="mv-sub">Gestiona proveedores, órdenes de compra, abonos y exportes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container my-4">
+  <div class="row g-3">
+
+    <!-- Órdenes de compra -->
+    <div class="col-12 col-md-6 col-lg-3">
+      <div class="mv-card p-3 h-100">
+        <div class="stat">
+          <div class="ico"><i class="bi bi-bag-check-fill"></i></div>
+          <div>
+            <div class="text-muted small">Órdenes de compra</div>
+            <div class="fs-5 fw-bold">Listado y filtros</div>
+          </div>
+        </div>
+        <p class="mt-2 mb-3 text-muted">Crea, edita y exporta tus órdenes.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-sm btn-primary" href="{% url 'compras:ordencompra_list' %}">
+            <i class="bi bi-list-ul"></i> Ver órdenes
+          </a>
+          <a class="btn btn-sm btn-outline-success" href="{% url 'compras:ordencompra_create' %}">
+            <i class="bi bi-plus-circle"></i> Nueva OC
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Proveedores -->
+    <div class="col-12 col-md-6 col-lg-3">
+      <div class="mv-card p-3 h-100">
+        <div class="stat">
+          <div class="ico"><i class="bi bi-people-fill"></i></div>
+          <div>
+            <div class="text-muted small">Proveedores</div>
+            <div class="fs-5 fw-bold">Gestión y contactos</div>
+          </div>
+        </div>
+        <p class="mt-2 mb-3 text-muted">Administra tu catálogo de proveedores.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-sm btn-primary" href="{% url 'compras:proveedor_list' %}">
+            <i class="bi bi-person-lines-fill"></i> Ver proveedores
+          </a>
+          <a class="btn btn-sm btn-outline-success" href="{% url 'compras:proveedor_create' %}">
+            <i class="bi bi-plus-circle"></i> Nuevo proveedor
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exportes -->
+    <div class="col-12 col-md-6 col-lg-3">
+      <div class="mv-card p-3 h-100">
+        <div class="stat">
+          <div class="ico"><i class="bi bi-download"></i></div>
+          <div>
+            <div class="text-muted small">Exportes</div>
+            <div class="fs-5 fw-bold">CSV / Excel</div>
+          </div>
+        </div>
+        <p class="mt-2 mb-3 text-muted">Lleva tus datos a hojas de cálculo.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'compras:ordencompra_export_csv' %}">
+            <i class="bi bi-filetype-csv"></i> Exportar CSV
+          </a>
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'compras:ordencompra_export_excel' %}">
+            <i class="bi bi-file-earmark-spreadsheet"></i> Exportar Excel
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Abonos a proveedores -->
+    <div class="col-12 col-md-6 col-lg-3">
+      <div class="mv-card p-3 h-100">
+        <div class="stat">
+          <div class="ico"><i class="bi bi-cash-coin"></i></div>
+          <div>
+            <div class="text-muted small">Abonos a proveedores</div>
+            <div class="fs-5 fw-bold">Historial y control</div>
+          </div>
+        </div>
+        <p class="mt-2 mb-3 text-muted">
+          Consulta todos los abonos registrados y filtra por proveedor y fecha.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-sm btn-primary" href="{% url 'compras:abono_list' %}">
+            <i class="bi bi-journal-text"></i> Ver abonos
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

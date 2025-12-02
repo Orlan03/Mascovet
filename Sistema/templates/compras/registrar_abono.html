@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% block title %}Registrar abono OC-{{ orden.id }}{% endblock %}
+{% block content %}
+
+<div class="container py-4">
+
+  <!-- Encabezado -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge rounded-pill text-bg-success" style="font-size:1rem;">
+        <i class="bi bi-cash-stack"></i>
+      </span>
+      <div>
+        <h2 class="m-0 h4">Registrar abono – OC-{{ orden.id }}</h2>
+        <div class="text-muted small">
+          Proveedor: <strong>{{ orden.proveedor.nombre }}</strong> ·
+          Fecha OC: {{ orden.fecha|date:"d/m/Y" }}
+        </div>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'compras:ordencompra_detail' orden.id %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-file-earmark-text"></i> Ver detalle OC
+      </a>
+      <a href="{% url 'compras:ordencompra_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i> Volver a órdenes
+      </a>
+    </div>
+  </div>
+
+  <!-- Resumen de la orden -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+      <div class="row g-3 align-items-center">
+        <div class="col-lg-6">
+          <div class="row g-3">
+            <div class="col-6 col-md-4">
+              <div class="border rounded-3 p-2 text-center">
+                <div class="text-muted small">Total OC</div>
+                <div class="fs-5 fw-semibold">$ {{ orden.total|floatformat:2 }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <div class="border rounded-3 p-2 text-center">
+                <div class="text-muted small">Saldo actual</div>
+                <div class="fs-5 fw-semibold
+                            {% if orden.saldo > 0 %}text-warning{% else %}text-success{% endif %}">
+                  $ <span id="saldoActual">{{ orden.saldo|floatformat:2 }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="border rounded-3 p-2 text-center">
+                <div class="text-muted small">Estado</div>
+                <div class="fw-semibold">{{ orden.get_estado_display }}</div>
+                <div class="small text-muted">{{ orden.get_forma_pago_display }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progreso -->
+        <div class="col-lg-6">
+          <div class="text-muted small mb-1">Progreso de pago</div>
+          <div class="progress" style="height:10px">
+            <div id="barProgreso"
+                 class="progress-bar"
+                 role="progressbar"
+                 style="width: {{ progreso_pct|floatformat:0 }}%">
+            </div>
+          </div>
+          <div class="small mt-1">
+            Pagado:
+            <strong id="pagadoView">
+              $ {{ pagado|floatformat:2 }}
+            </strong>
+            · <span class="text-muted">Restante:</span>
+            <strong id="restanteView">
+              $ {{ orden.saldo|floatformat:2 }}
+            </strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario de abono -->
+  <div class="card shadow border-0 mb-4">
+    <div class="card-header bg-light">
+      <strong><i class="bi bi-cash-coin me-1"></i>Nuevo abono</strong>
+    </div>
+    <div class="card-body">
+      <form method="post" id="formAbono" novalidate>
+        {% csrf_token %}
+          <input type="hidden" name="orden" value="{{ orden.id }}">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label">Monto a abonar</label>
+            <div class="input-group">
+              <span class="input-group-text">$</span>
+              <input type="number"
+                     step="0.01" min="0.01"
+                     max="{{ orden.saldo }}"
+                     class="form-control"
+                     id="monto"
+                     name="{{ form.monto.name }}"
+                     required>
+              <div class="invalid-feedback">
+                Ingresa un monto válido (hasta el saldo).
+              </div>
+            </div>
+            <div class="form-text">Máximo: $ {{ orden.saldo|floatformat:2 }}</div>
+            {{ form.monto.errors }}
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label">Método de pago</label>
+            {{ form.metodo }}
+            {{ form.metodo.errors }}
+          </div>
+
+          <div class="col-md-5">
+            <label class="form-label">Observación</label>
+            {{ form.observacion }}
+            {{ form.observacion.errors }}
+          </div>
+        </div>
+
+        <!-- Botones rápidos, igual que en ventas -->
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <span class="text-muted small me-1">Montos rápidos:</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary quick" data-val="5">+ $5</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary quick" data-val="10">+ $10</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary quick" data-val="20">+ $20</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary quick" data-half="1">Mitad saldo</button>
+          <button type="button" class="btn btn-sm btn-success quick" data-full="1">Pagar todo</button>
+          <button type="button" class="btn btn-sm btn-outline-danger" id="btnLimpiar">Limpiar</button>
+
+          <div class="ms-auto">
+            <span class="text-muted small">Saldo tras abono:</span>
+            <span class="badge text-bg-info" id="saldoPost">
+              $ {{ orden.saldo|floatformat:2 }}
+            </span>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-primary" id="btnGuardar">
+            <i class="bi bi-save"></i> Registrar abono
+          </button>
+          <a href="{% url 'compras:ordencompra_detail' orden.id %}" class="btn btn-outline-secondary">
+            Cancelar
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Historial de abonos -->
+  <div class="card shadow border-0">
+    <div class="card-header bg-light">
+      <strong><i class="bi bi-journal-text me-1"></i>Historial de abonos de esta orden</strong>
+    </div>
+    <div class="card-body">
+      {% if abonos %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Fecha</th>
+              <th>Método</th>
+              <th>Observación</th>
+              <th class="text-end">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ab in abonos %}
+            <tr>
+              <td>{{ ab.fecha|date:"d/m/Y" }}</td>
+              <td>{{ ab.get_metodo_display }}</td>
+              <td>{{ ab.observacion|default:"(sin observación)" }}</td>
+              <td class="text-end">$ {{ ab.monto|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="text-muted mb-0">Esta orden aún no tiene abonos registrados.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Scripts UX (similar a ventas) -->
+<script>
+(function(){
+  const saldo = parseFloat('{{ orden.saldo|floatformat:2 }}'.replace(',', '.')) || 0;
+  const total = parseFloat('{{ orden.total|floatformat:2 }}'.replace(',', '.')) || 0;
+
+  const monto        = document.getElementById('monto');
+  const btnGuardar   = document.getElementById('btnGuardar');
+  const saldoPost    = document.getElementById('saldoPost');
+  const restanteView = document.getElementById('restanteView');
+  const pagadoView   = document.getElementById('pagadoView');
+  const bar          = document.getElementById('barProgreso');
+
+  function money(n){
+    return (n||0).toLocaleString('es-EC', {
+      minimumFractionDigits:2,
+      maximumFractionDigits:2
+    });
+  }
+
+  function clamp(){
+    let v = parseFloat(monto.value || 0);
+    if (isNaN(v)) v = 0;
+    if (v < 0) v = 0;
+    if (v > saldo) v = saldo;
+    monto.value = v ? v.toFixed(2) : '';
+
+    const post = Math.max(saldo - v, 0);
+    saldoPost.textContent    = '$ ' + money(post);
+    restanteView.textContent = '$ ' + money(post);
+    pagadoView.textContent   = '$ ' + money(total - post);
+
+    const pct = total > 0 ? ((total - post)/total) * 100 : 0;
+    bar.style.width = Math.min(Math.max(pct,0),100).toFixed(0) + '%';
+    bar.className = 'progress-bar ' + (pct >= 100 ? 'bg-success'
+                                  : pct >= 50 ? 'bg-info'
+                                  : 'bg-warning');
+
+    if (v <= 0){
+      monto.classList.add('is-invalid');
+      btnGuardar.disabled = true;
+    } else {
+      monto.classList.remove('is-invalid');
+      btnGuardar.disabled = false;
+    }
+  }
+
+  // inicial
+  (function initBar(){
+    const pctInit = total > 0 ? ((total - saldo)/total)*100 : 0;
+    bar.style.width = Math.min(Math.max(pctInit,0),100).toFixed(0) + '%';
+    bar.className = 'progress-bar ' + (pctInit >= 100 ? 'bg-success'
+                                      : pctInit >= 50 ? 'bg-info'
+                                      : 'bg-warning');
+  })();
+
+  monto.addEventListener('input', clamp);
+
+  document.getElementById('btnLimpiar').addEventListener('click', ()=>{
+    monto.value = '';
+    clamp();
+  });
+
+  document.querySelectorAll('.quick').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      let v = parseFloat(monto.value || 0) || 0;
+      if (btn.dataset.val){
+        v += parseFloat(btn.dataset.val);
+      } else if (btn.dataset.half){
+        v = saldo/2;
+      } else if (btn.dataset.full){
+        v = saldo;
+      }
+      monto.value = v.toFixed(2);
+      clamp();
+    });
+  });
+
+  document.getElementById('formAbono').addEventListener('submit', (e)=>{
+    clamp();
+    const v = parseFloat(monto.value || 0);
+    if (!v || v <= 0 || v > saldo){
+      e.preventDefault();
+      monto.classList.add('is-invalid');
+    }
+  });
+})();
+</script>
+
+{% endblock %}

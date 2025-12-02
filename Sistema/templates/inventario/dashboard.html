@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Inventario – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  :root {
+    --brand-green: #078B75;
+    --brand-orange: #FF7A00;
+    --accent: #0aa78f;
+    --bg: #f6faf9;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e3e9ed;
+    --card-bg: #ffffffcc;
+    --shadow-sm: 0 2px 8px rgba(2,6,23,.06);
+    --shadow-lg: 0 18px 45px rgba(2,6,23,.12);
+  }
+
+  .inv-wrap {
+    background: var(--bg);
+    border-radius: 20px;
+    padding: 20px;
+  }
+
+  /* === HERO MODERNO === */
+  .inv-hero {
+    position: relative;
+    border-radius: 22px;
+    padding: 32px 24px;
+    background: linear-gradient(135deg, var(--brand-green) 0%, var(--accent) 45%, var(--brand-orange) 110%);
+    color: #fff;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+  }
+  .inv-hero::after {
+    content: "";
+    position: absolute;
+    inset: -30% -10% auto -10%;
+    height: 240%;
+    background:
+      radial-gradient(closest-side, rgba(255,255,255,.25), transparent 65%) 0 0/220px 220px,
+      radial-gradient(closest-side, rgba(255,255,255,.12), transparent 65%) 120px 120px/220px 220px;
+    opacity: .3;
+    transform: rotate(8deg);
+    pointer-events: none;
+  }
+  .inv-hero h1 {
+    font-weight: 900;
+    font-size: 1.9rem;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .inv-hero p {
+    font-size: 1rem;
+    opacity: 0.95;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+
+  .quick-actions .btn {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    backdrop-filter: blur(6px);
+    transition: all 0.25s ease;
+  }
+  .quick-actions .btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+  }
+
+  /* === KPIs GLASS === */
+  .kpi {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    height: 100%;
+    box-shadow: var(--shadow-sm);
+    backdrop-filter: blur(10px);
+    transition: transform .15s ease, box-shadow .2s ease;
+  }
+  .kpi:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+  }
+  .kpi h6 {
+    margin: 0;
+    font-weight: 800;
+    font-size: .9rem;
+    color: var(--muted);
+  }
+  .kpi .val {
+    font-size: 1.8rem;
+    font-weight: 900;
+    color: var(--text);
+  }
+  .badge-soft {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: .85rem;
+    font-weight: 600;
+  }
+  .ok { background: #d1fae5; color: #065f46; }
+  .warn { background: #fee2e2; color: #7f1d1d; }
+  .info { background: #e0f2fe; color: #0c4a6e; }
+
+  /* === TARJETAS DE MÓDULOS === */
+  .inv-tile {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px 18px;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .inv-tile::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 0; height: 4px;
+    background: linear-gradient(90deg, var(--brand-green), var(--brand-orange));
+  }
+  .inv-tile:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .inv-ico {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, #f0fdf4, #fefce8);
+    color: var(--brand-green);
+    font-size: 1.8rem;
+  }
+
+  .mini-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .mini-bar > span {
+    display: block;
+    height: 100%;
+    width: 60%;
+    background: linear-gradient(90deg, var(--brand-green), var(--brand-orange));
+  }
+
+  /* animación */
+  .fade { opacity: 0; transform: translateY(8px); animation: fadeIn .35s ease forwards }
+  .d1{animation-delay:.05s}.d2{animation-delay:.1s}.d3{animation-delay:.15s}.d4{animation-delay:.2s}
+  @keyframes fadeIn { to { opacity: 1; transform: none; } }
+</style>
+
+<div class="inv-wrap">
+  <!-- HERO -->
+  <section class="inv-hero mb-4">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+      <div>
+        <h1>Inventario</h1>
+        <p>Gestiona grupos, artículos y movimientos desde aquí.</p>
+      </div>
+      <div class="quick-actions d-flex gap-2">
+        <a href="{% url 'inventario:articulo_list' %}" class="btn btn-sm">
+          <i class="bi bi-boxes me-1"></i> Ver artículos
+        </a>
+        <a href="{% url 'inventario:movimiento_create' %}" class="btn btn-sm">
+          <i class="bi bi-arrow-left-right me-1"></i> Nuevo movimiento
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- KPIs -->
+  <section class="mb-4">
+    <div class="row g-3 g-md-4">
+      <div class="col-6 col-md-3">
+        <div class="kpi text-center">
+          <h6>Grupos</h6>
+          <div class="val mt-1">{{ total_grupos|default:0 }}</div>
+          <div class="badge-soft ok mt-2"><i class="bi bi-check-circle-fill"></i> OK</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi text-center">
+          <h6>Artículos</h6>
+          <div class="val mt-1">{{ total_articulos|default:0 }}</div>
+          <div class="badge-soft info mt-2"><i class="bi bi-graph-up-arrow"></i> Activos</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi text-center">
+          <h6>Stock bajo</h6>
+          <div class="val mt-1">{{ stock_bajo|default:0 }}</div>
+          <div class="badge-soft warn mt-2"><i class="bi bi-exclamation-triangle-fill"></i> Atención</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi text-center">
+          <h6>Últimos mov.</h6>
+          <div class="val mt-1">{{ ultimos_movimientos|default:0 }}</div>
+          <div class="badge-soft info mt-2"><i class="bi bi-clock-history"></i> Hoy</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÓDULOS -->
+  <section class="inv-grid">
+    <div class="row g-3 g-md-4">
+      <div class="col-6 col-md-4 col-lg-3">
+        <a class="inv-tile fade d1" href="{% url 'inventario:grupo_list' %}">
+          <div class="inv-ico"><i class="bi bi-diagram-3"></i></div>
+          <h5>Grupos</h5>
+          <p>Clasifica tus productos.</p>
+          <div class="mini-bar"><span style="width:60%"></span></div>
+        </a>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <a class="inv-tile fade d2" href="{% url 'inventario:articulo_list' %}">
+          <div class="inv-ico"><i class="bi bi-boxes"></i></div>
+          <h5>Artículos</h5>
+          <p>Catálogo y existencias.</p>
+          <div class="mini-bar"><span style="width:75%"></span></div>
+        </a>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <a class="inv-tile fade d3" href="{% url 'inventario:movimiento_create' %}">
+          <div class="inv-ico"><i class="bi bi-arrow-left-right"></i></div>
+          <h5>Movimientos</h5>
+          <p>Ingresos y egresos.</p>
+          <div class="mini-bar"><span style="width:50%"></span></div>
+        </a>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <a class="inv-tile fade d4" href="{% url 'inventario:movimiento_historial' %}">
+          <div class="inv-ico"><i class="bi bi-clock-history"></i></div>
+          <h5>Historial</h5>
+          <p>Auditoría de movimientos.</p>
+          <div class="mini-bar"><span style="width:45%"></span></div>
+        </a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

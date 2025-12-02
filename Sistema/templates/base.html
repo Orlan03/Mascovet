@@ -1,0 +1,209 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MascotVet{% endblock %}</title>
+  <meta name="theme-color" content="#078B75"/>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <style>
+    :root{
+      --primary:#078B75;   /* teal MascotVet */
+      --accent:#FF7A00;    /* naranja MascotVet */
+      --ink:#0f172a;
+      --muted:#6b7280;
+      --bg:#f7f9fb;
+      --border:#e6eaef;
+
+      /* componentes */
+      --radius:14px;
+      --shadow-sm:0 6px 18px rgba(16,24,40,.06);
+      --shadow-lg:0 14px 36px rgba(16,24,40,.10);
+    }
+
+    html,body{ height:100% }
+    body{
+      background:var(--bg);
+      color:var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, Helvetica, sans-serif;
+    }
+
+    /* ===== NAVBAR ===== */
+    .navbar{
+      --bs-navbar-padding-y: .6rem;
+      background: var(--primary) !important;
+      box-shadow: 0 4px 16px rgba(7,139,117,.25);
+    }
+    .navbar-brand{
+      color:#fff !important; font-weight:800; letter-spacing:.2px;
+      display:flex; align-items:center; gap:.5rem;
+    }
+    .navbar-brand img{ height:34px; width:auto }
+    .navbar .nav-link{
+      color:#eaf7f4 !important; font-weight:600; position:relative; padding:.5rem .75rem;
+      transition:opacity .15s ease;
+    }
+    .navbar .nav-link:hover{ opacity:.9 }
+    .navbar .nav-link.active::after{
+      content:""; position:absolute; left:.6rem; right:.6rem; bottom:.3rem; height:2px;
+      background: linear-gradient(90deg, #fff, var(--accent), #fff);
+      border-radius:2px;
+    }
+    /* toggler claro sobre fondo oscuro */
+    .navbar-toggler{ border-color: rgba(255,255,255,.35) }
+    .navbar-toggler-icon{
+      filter: invert(1) contrast(200%); /* icono blanco */
+      background-image: var(--bs-navbar-toggler-icon-bg);
+    }
+
+    /* ===== MENÚ USUARIO ===== */
+    .user-chip{
+      display:flex; align-items:center; gap:.5rem; color:#fff; text-decoration:none;
+    }
+    .user-chip .avatar{
+      width:32px; height:32px; border-radius:50%;
+      display:grid; place-items:center; background:#0a9a87; color:#fff; font-size:.9rem;
+      border:1px solid rgba(255,255,255,.6);
+    }
+    .dropdown-menu{
+      border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow-lg);
+    }
+
+    /* ===== CONTENIDO ===== */
+    main.container{ padding: 1.4rem 1rem 2rem }
+
+    /* ===== FOOTER ===== */
+    footer{
+      background:#fff; border-top:1px solid var(--border);
+      color:var(--muted); text-align:center; padding:1rem; font-size:.92rem;
+    }
+
+    /* ===== UTILIDADES DE MARCA ===== */
+    .btn-brand{
+      background:var(--primary); color:#fff; border:none; border-radius:10px; font-weight:700;
+    }
+    .btn-brand:hover{ background:#0a9a87; color:#fff }
+    .btn-accent{
+      background:var(--accent); color:#fff; border:none; border-radius:10px; font-weight:700;
+    }
+    .btn-accent:hover{ background:#e86f00; color:#fff }
+
+    .card-soft{
+      background:#fff; border:1px solid var(--border); border-radius:14px;
+      box-shadow:var(--shadow-sm);
+    }
+    .badge-soft{
+      border-radius:999px; padding:.35rem .6rem; font-weight:700;
+      background:#f1faf7; color:#0a8b75; border:1px solid #cfe9e2;
+    }
+
+    /* ===== MENSAJES DJANGO ===== */
+    .mv-messages{ padding: .2rem 0 0 }
+    .mv-alert{
+      border-radius:12px; border:1px solid var(--border); box-shadow:var(--shadow-sm);
+    }
+    .mv-alert i{ opacity:.85; margin-right:.35rem }
+    .mv-alert-success{ background:#f0fbf6; border-color:#cfe9e2; color:#0b6f5f }
+    .mv-alert-info{ background:#f0f7ff; border-color:#d7e6ff; color:#1d4ed8 }
+    .mv-alert-warning{ background:#fff8ee; border-color:#ffe0b8; color:#9a3412 }
+    .mv-alert-danger{ background:#fff1f1; border-color:#ffc9c9; color:#b91c1c }
+
+    /* Modo oscuro opcional del SO */
+    @media (prefers-color-scheme: dark){
+      body{ background:#0b1520; color:#e5eef5 }
+      .navbar{ box-shadow:none }
+      .navbar .nav-link{ color:#dff7f2 !important }
+      main.container{ color:#dbe7ef }
+      footer{ background:#0d1a28; color:#9fb3c8; border-top-color:#0f2436 }
+      .card-soft{ background:#0d1a28; border-color:#0f2436 }
+      .dropdown-menu{ background:#0d1a28; color:#dbe7ef; border-color:#0f2436 }
+    }
+  </style>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+  <!-- ===== NAVBAR ===== -->
+  {% url 'principal' as principal_url %}
+  <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+    <div class="container">
+      <a class="navbar-brand" href="{{ principal_url }}">
+        <img src="{% static 'img/logo.png' %}" alt="MascotVet">
+        MascotVet
+      </a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNavbar">
+        <ul class="navbar-nav ms-auto align-items-lg-center">
+          <li class="nav-item">
+            <a class="nav-link {% if request.path == principal_url %}active{% endif %}" href="{{ principal_url }}">Inicio</a>
+          </li>
+
+          {% if user.is_authenticated %}
+            <!-- Dropdown de usuario -->
+            <li class="nav-item dropdown ms-lg-2">
+              <a class="nav-link dropdown-toggle user-chip" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="avatar"><i class="bi bi-person"></i></span>
+                <span class="d-none d-sm-inline">{% firstof user.get_full_name user.get_username user.email "Usuario" %}</span>
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end mt-2">
+                <li><h6 class="dropdown-header">Cuenta</h6></li>
+                <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>Perfil</a></li>
+                <li><a class="dropdown-item" href="#"><i class="bi bi-shield-lock me-2"></i>Seguridad</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item text-danger" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</a></li>
+              </ul>
+            </li>
+          {% else %}
+            <li class="nav-item ms-lg-2">
+              <a class="btn btn-sm btn-light fw-semibold px-3" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right me-1"></i> Iniciar sesión</a>
+            </li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===== MENSAJES DJANGO ===== -->
+  {% if messages %}
+    <div class="container mv-messages pt-3">
+      {% for message in messages %}
+        {% with tags=message.tags %}
+          <div class="alert mv-alert
+                      {% if 'success' in tags %}mv-alert-success{% elif 'warning' in tags %}mv-alert-warning
+                      {% elif 'error' in tags %}mv-alert-danger{% else %}mv-alert-info{% endif %} py-2 px-3" role="alert">
+            <i class="bi {% if 'success' in tags %}bi-check-circle-fill{% elif 'warning' in tags %}bi-exclamation-triangle-fill
+              {% elif 'error' in tags %}bi-x-circle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
+            {{ message }}
+          </div>
+        {% endwith %}
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- ===== CONTENIDO ===== -->
+  <main class="flex-fill container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <small>&copy; MascotVet {% now "Y" %} · Todos los derechos reservados</small>
+  </footer>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,48 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Editar Grupo - Inventario</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    body { background: #f6f9fc; font-family: 'Poppins', sans-serif; margin: 0; padding: 20px; }
+    .container { max-width: 600px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+    h1 { color: #078B75; text-align: center; }
+    .form-control { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 5px; }
+    .btn-submit {
+      width: 100%;
+      padding: 12px;
+      background-color: #078B75;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    .btn-submit:hover { background-color: #0a9a87; }
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 20px;
+      text-decoration: none;
+      color: #078B75;
+      transition: color 0.3s;
+    }
+    .back-link:hover { color: #F47C22; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Editar Grupo</h1>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="btn-submit">Guardar Cambios</button>
+    </form>
+    <!-- Botón para regresar al listado -->
+    <a href="{% url 'grupo_list' %}" class="back-link">Volver al listado de grupos</a>
+  </div>
+</body>
+</html>

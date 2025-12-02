@@ -1,0 +1,423 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ form.instance.pk|yesno:"Editar Orden de Compra,Nueva Orden de Compra" }}{% endblock %}
+{% block content %}
+
+<style>
+  :root{
+    --brand:#078B75; --brand2:#0aa78f; --ink:#0f172a; --muted:#64748b;
+    --bg:#f6faf9; --card:#fff; --border:#e3e9ed; --shadow:0 16px 45px rgba(2,6,23,.10);
+  }
+  .mv-card{border:1px solid var(--border); border-radius:18px; background:var(--card); box-shadow:var(--shadow)}
+  .mv-head{
+    padding:18px 20px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background: linear-gradient(120deg, var(--brand), var(--brand2));
+    color:#fff;
+  }
+  .mv-head .left{display:flex; align-items:center; gap:12px}
+  .mv-head img{width:46px; height:46px; object-fit:contain; border-radius:10px; background:#fff; padding:6px}
+  .mv-head h4{margin:0; font-weight:900; letter-spacing:.3px}
+  .mv-sub{opacity:.95; font-size:.9rem}
+  .chip{display:inline-flex; align-items:center; gap:8px; padding:.45rem .75rem; border-radius:999px; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35)}
+  .mv-body{padding:18px}
+  .section-title{font-weight:800; color:#334155; margin-bottom:10px}
+  .table thead th{background:#f8fafc; font-size:.85rem; letter-spacing:.3px; text-transform:uppercase}
+  .money{font-variant-numeric:tabular-nums}
+  .btn-soft{border:1px solid var(--border); background:#fff}
+  .btn-soft:hover{border-color:#d6dde5}
+  .form-hint{font-size:.85rem; color:var(--muted)}
+  .search-empty{color:var(--muted); font-size:.9rem;}
+</style>
+
+<div class="mv-card mb-3">
+  <div class="mv-head">
+    <div class="left">
+      <img src="{% static 'img/mascovet-logo.png' %}" alt="Logo" onerror="this.style.display='none'">
+      <div>
+        <h4 class="mb-1">{{ form.instance.pk|yesno:"Editar Orden de Compra,Nueva Orden de Compra" }}</h4>
+        <div class="mv-sub">RUC: 0999999999001 · MascotVet</div>
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="chip"><i class="bi bi-receipt"></i> OC</span>
+      <span class="chip"><i class="bi bi-calendar-event"></i> {% now "d/m/Y" %}</span>
+    </div>
+  </div>
+
+  <form method="post" class="mv-body" id="ocForm">
+    {% csrf_token %}
+
+    <!-- Cabecera -->
+    <div class="border rounded-3 p-3 mb-3">
+      <div class="section-title">Datos de la orden</div>
+      {{ form.non_field_errors }}
+      <div class="row g-3">
+        {% for field in form.visible_fields %}
+          {% if field.name == "proveedor" %}
+          <!-- PROVEEDOR con buscador -->
+          <div class="col-12 col-md-6">
+            <label class="form-label">Proveedor <span class="text-danger">*</span></label>
+            <div class="input-group mb-1">
+              <span class="input-group-text"><i class="bi bi-truck"></i></span>
+              <input type="text" id="buscarProveedor" class="form-control" placeholder="Escribe nombre o RUC…">
+            </div>
+            <!-- Select original oculto (guarda el ID real) -->
+            <div class="d-none">
+              {{ field }}
+            </div>
+            <div class="form-text" id="infoProveedor">Sin proveedor seleccionado.</div>
+            {{ field.errors }}
+          </div>
+          {% else %}
+          <!-- Campos normales -->
+          <div class="col-12 col-md-6">
+            <label class="form-label">
+              {{ field.label }} {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+            </label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-hint">{{ field.help_text }}</div>{% endif %}
+            {{ field.errors }}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Detalle -->
+    <div class="border rounded-3 p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="section-title m-0">Ítems de la compra</div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="addRow">
+            <i class="bi bi-plus-circle"></i> Fila vacía
+          </button>
+          <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalArticulos">
+            <i class="bi bi-search"></i> Buscar artículos
+          </button>
+        </div>
+      </div>
+
+      {{ formset.management_form }}
+
+      <div class="table-responsive mt-2">
+        <table class="table align-middle" id="detalleTable">
+          <thead>
+            <tr>
+              {% for f in formset.empty_form.visible_fields %}
+                <th>{{ f.label }}</th>
+              {% endfor %}
+              <th style="width:60px"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in formset.forms %}
+              <tr class="detalle-row">
+                {% for field in f.visible_fields %}
+                  <td>
+                    {{ field }}
+                    {{ field.errors }}
+                  </td>
+                {% endfor %}
+                <td class="text-center">
+                  <button type="button" class="btn btn-sm btn-outline-danger delRow"><i class="bi bi-x-lg"></i></button>
+                </td>
+              </tr>
+            {% empty %}
+              <tr class="text-center text-muted">
+                <td colspan="{{ formset.empty_form.visible_fields|length|add:1 }}">Sin ítems</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Plantilla oculta para nuevas filas -->
+      <template id="rowTemplate">
+        <tr class="detalle-row">
+          {% for field in formset.empty_form.visible_fields %}
+            <td>__FIELD__{{ forloop.counter0 }}__</td>
+          {% endfor %}
+          <td class="text-center">
+            <button type="button" class="btn btn-sm btn-outline-danger delRow"><i class="bi bi-x-lg"></i></button>
+          </td>
+        </tr>
+      </template>
+    </div>
+
+    <!-- Totales (solo UI) -->
+    <div class="d-flex flex-wrap gap-3 justify-content-end">
+      <table class="table w-auto mb-0">
+        <tr>
+          <th class="text-end">Subtotal (0%):</th>
+          <td class="text-end money">$ <span id="sub0">0.00</span></td>
+        </tr>
+        <tr>
+          <th class="text-end">Subtotal (15%):</th>
+          <td class="text-end money">$ <span id="sub15">0.00</span></td>
+        </tr>
+        <tr>
+          <th class="text-end">IVA (15%):</th>
+          <td class="text-end money">$ <span id="iva">0.00</span></td>
+        </tr>
+        <tr class="border-top">
+          <th class="text-end fs-5">TOTAL:</th>
+          <td class="text-end fs-5 fw-bold money">$ <span id="tot">0.00</span></td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Acciones -->
+    <div class="d-flex gap-2 justify-content-end mt-3">
+      <a href="{% url 'compras:ordencompra_list' %}" class="btn btn-soft"><i class="bi bi-arrow-left"></i> Cancelar</a>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> Guardar</button>
+      {% if form.instance.pk %}
+        <a href="{% url 'compras:ordencompra_detail' form.instance.pk %}" class="btn btn-outline-secondary">
+          Ver detalle
+        </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- MODAL: Buscar artículos -->
+<div class="modal fade" id="modalArticulos" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title"><i class="bi bi-bag-plus me-2"></i>Buscar artículos</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <div class="input-group mb-3">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="text" id="inputBuscarArticulo" class="form-control" placeholder="Escribe nombre…">
+        </div>
+
+        <div class="table-responsive border rounded">
+          <table class="table mb-0">
+            <thead>
+              <tr>
+                <th>Artículo</th>
+                <th class="text-end" style="width:120px">Precio</th>
+                <th class="text-end" style="width:120px">Cantidad</th>
+                <th class="text-center" style="width:100px"></th>
+              </tr>
+            </thead>
+            <tbody id="tablaResultadosArt">
+              <tr><td colspan="4" class="text-center py-4 search-empty">Empieza a escribir para buscar…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="text-muted small me-auto">Se agregará una fila al detalle con el artículo seleccionado.</span>
+        <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<script>
+(function(){
+  // ---------- Helpers ----------
+  function debounce(fn, delay){
+    let t = null;
+    return function(){
+      clearTimeout(t);
+      t = setTimeout(()=>fn.apply(this, arguments), delay);
+    };
+  }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+  }
+  function escapeAttr(s){
+    return String(s).replace(/"/g, '&quot;');
+  }
+
+  // ---------- Bootstrapizar inputs ----------
+  document.querySelectorAll('#ocForm input:not([type=checkbox]):not([type=radio]), #ocForm select, #ocForm textarea')
+    .forEach(el => {
+      if(el.tagName === 'SELECT') el.classList.add('form-select');
+      else el.classList.add('form-control');
+    });
+
+  // ---------- BUSCADOR PROVEEDOR ----------
+  const $buscarProveedor = $("#buscarProveedor");
+  const infoProv = document.getElementById('infoProveedor');
+
+  $buscarProveedor.on("input", debounce(function(){
+    const term = this.value.trim();
+    if (!term){
+      if(infoProv) infoProv.textContent = "Sin proveedor seleccionado.";
+      return;
+    }
+    $.getJSON("{% url 'compras:buscar_proveedores' %}", {term}, function(data){
+      if (data.length){
+        const p = data[0];
+        $buscarProveedor.val(p.label);
+        const sel = document.querySelector('#ocForm select[name$="proveedor"]');
+        if (sel){
+          sel.value = p.id;
+        }
+        if(infoProv){
+          infoProv.textContent = `Tel: ${p.telefono || '—'} · Email: ${p.email || '—'}`;
+        }
+      }
+    });
+  }, 400));
+
+  // ---------- FORMSET DETALLE ----------
+  const tbody = document.querySelector('#detalleTable tbody');
+  const totalForms = document.getElementById('id_{{ formset.prefix }}-TOTAL_FORMS');
+  const tmpl = document.getElementById('rowTemplate').innerHTML;
+  const emptyHtml = `{% filter escapejs %}{% for field in formset.empty_form.visible_fields %}{{ field }}{% endfor %}{% endfilter %}`;
+
+  function addRow(){
+    const idx = parseInt(totalForms.value,10);
+    const wrap = document.createElement('div');
+    wrap.innerHTML = emptyHtml.replace(/__prefix__/g, idx);
+    const fields = Array.from(wrap.children);
+    let row = tmpl;
+    {% for field in formset.empty_form.visible_fields %}
+      row = row.replace('__FIELD__{{ forloop.counter0 }}__', fields[{{ forloop.counter0 }}].outerHTML);
+    {% endfor %}
+    const tr = document.createElement('tr');
+    tr.className = 'detalle-row';
+    tr.innerHTML = row;
+    tbody.appendChild(tr);
+    totalForms.value = idx + 1;
+    recalc();
+  }
+
+  document.getElementById('addRow').addEventListener('click', addRow);
+
+  document.addEventListener('click', e => {
+    if(e.target.closest('.delRow')){
+      const tr = e.target.closest('tr.detalle-row');
+      if(tr){ tr.remove(); recalc(); }
+    }
+  });
+
+  document.addEventListener('input', e => {
+    if(e.target.closest('#detalleTable')) recalc();
+  });
+
+  function valNum(el){
+    const v = parseFloat((el?.value || '0').toString().replace(',', '.'));
+    return isNaN(v) ? 0 : v;
+  }
+
+  function recalc(){
+    let base0=0, base15=0;
+    tbody.querySelectorAll('tr.detalle-row').forEach(tr=>{
+      const q = valNum(tr.querySelector('[name*="cantidad"]'));
+      const p = valNum(tr.querySelector('[name*="precio"]'));
+      const ivaEl = tr.querySelector('[name*="tiene_iva"]');
+      const st = q * p;
+      let conIva = false;
+      if(ivaEl){
+        if(ivaEl.type === 'checkbox') conIva = ivaEl.checked;
+        else if(ivaEl.tagName === 'SELECT') conIva = (ivaEl.value == 'True' || ivaEl.value == '1');
+        else conIva = (ivaEl.value == 'True' || ivaEl.value == '1');
+      }
+      if(conIva) base15 += st; else base0 += st;
+    });
+    const iva = base15 * 0.15;
+    const tot = base0 + base15 + iva;
+    document.getElementById('sub0').textContent  = base0.toFixed(2);
+    document.getElementById('sub15').textContent = base15.toFixed(2);
+    document.getElementById('iva').textContent   = iva.toFixed(2);
+    document.getElementById('tot').textContent   = tot.toFixed(2);
+  }
+
+  recalc(); // inicial
+
+  // ---------- BUSCADOR ARTÍCULOS (modal) ----------
+  const $tablaArt = $("#tablaResultadosArt");
+  const $buscarArt = $("#inputBuscarArticulo");
+
+  $buscarArt.on("input", debounce(buscarArticulo, 400));
+
+  function buscarArticulo(){
+    const term = $buscarArt.val().trim();
+    if (!term){
+      $tablaArt.html('<tr><td colspan="4" class="text-center py-4 search-empty">Empieza a escribir para buscar…</td></tr>');
+      return;
+    }
+    $.getJSON("{% url 'compras:buscar_articulos' %}", {term}, function(items){
+      if (!items.length){
+        $tablaArt.html('<tr><td colspan="4" class="text-center py-4 search-empty">Sin resultados</td></tr>');
+        return;
+      }
+      const rows = items.map(a => `
+        <tr>
+          <td>${escapeHtml(a.label)}</td>
+          <td class="text-end money">$ ${Number(a.precio||0).toFixed(2)}</td>
+          <td class="text-end">
+            <input type="number" class="form-control form-control-sm text-end qtyAdd" value="1" min="1" style="max-width:90px">
+          </td>
+          <td class="text-center">
+            <button type="button" class="btn btn-sm btn-success addArt"
+              data-id="${a.id}"
+              data-nombre="${escapeAttr(a.label)}"
+              data-precio="${a.precio || 0}">
+              <i class="bi bi-plus"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+      $tablaArt.html(rows);
+    });
+  }
+
+  $tablaArt.on("click", ".addArt", function(){
+    const $row = $(this).closest("tr");
+    const info = {
+      id: $(this).data("id"),
+      nombre: $(this).data("nombre"),
+      precio: parseFloat($(this).data("precio") || 0),
+      cantidad: parseFloat($row.find(".qtyAdd").val() || 1)
+    };
+
+    // Crear nueva fila en el formset
+    addRow();
+
+    // Última fila creada
+    const trs = tbody.querySelectorAll('tr.detalle-row');
+    const tr = trs[trs.length - 1];
+    if (!tr) return;
+
+    // Orden: 0 = artículo, 1 = cantidad, 2 = precio
+    const inputs = tr.querySelectorAll('td select, td input');
+    const artField   = inputs[0];
+    const qtyField   = inputs[1];
+    const priceField = inputs[2];
+
+    if (artField && artField.tagName === 'SELECT') {
+      let opt = artField.querySelector(`option[value="${info.id}"]`);
+      if (!opt){
+        opt = document.createElement('option');
+        opt.value = info.id;
+        opt.textContent = info.nombre;
+        artField.appendChild(opt);
+      }
+      artField.value = info.id;
+    }
+
+    if (qtyField)   qtyField.value   = info.cantidad || 1;
+    if (priceField) priceField.value = info.precio.toFixed(2);
+
+    recalc();
+
+    const modalEl = document.getElementById('modalArticulos');
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+  });
+
+})();
+</script>
+
+{% endblock %}

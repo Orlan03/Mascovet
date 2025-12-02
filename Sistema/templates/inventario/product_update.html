@@ -1,0 +1,256 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Registro de Movimiento - Inventario | MascotVet</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* Estilos Globales */
+    body {
+      background: #f6f9fc;
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      color: #078B75;
+      margin-bottom: 20px;
+    }
+    fieldset {
+      margin-bottom: 20px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      background: #fff;
+    }
+    legend {
+      font-weight: bold;
+      color: #078B75;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      background: #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    thead {
+      background-color: #078B75;
+      color: #fff;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+      text-align: center;
+    }
+    tbody tr:hover {
+      background-color: #f1f1f1;
+    }
+    .btn {
+      background-color: #078B75;
+      color: #fff;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.3s;
+      text-decoration: none;
+      display: inline-block;
+      margin-top: 10px;
+    }
+    .btn:hover {
+      background-color: #0a9a87;
+    }
+    /* Estilos para el Buscador y Resultados */
+    .search-container {
+      position: relative;
+      width: 100%;
+    }
+    .search-input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    .results-box {
+      position: absolute;
+      top: 100%;  /* Justo debajo del input */
+      left: 0;
+      width: 100%;
+      background: #fff;
+      border: 1px solid #ccc;
+      border-top: none; /* Para unir el input y el contenedor de resultados */
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 1000;
+      display: none;
+    }
+    .result-item {
+      padding: 8px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #eee;
+      font-size: 0.95rem;
+    }
+    .result-item:last-child {
+      border-bottom: none;
+    }
+    .result-item:hover {
+      background-color: #f1f1f1;
+    }
+    /* Enlace para volver al Dashboard */
+    .back-link {
+      display: inline-block;
+      margin-top: 20px;
+      text-decoration: none;
+      color: #078B75;
+      font-size: 1rem;
+      transition: color 0.3s;
+    }
+    .back-link:hover {
+      color: #F47C22;
+    }
+  </style>
+</head>
+<body>
+  <h1>Registro de Movimiento</h1>
+  <form method="POST">
+    {% csrf_token %}
+    <!-- Datos generales -->
+    <fieldset>
+      <legend>Datos Generales</legend>
+      <table>
+        <tr>
+          <th>Tipo</th>
+          <td>{{ cabecera_form.tipo }}</td>
+          <th>Fecha</th>
+          <td>{{ cabecera_form.fecha }}</td>
+        </tr>
+        <tr>
+          <th>Observación</th>
+          <td colspan="3">{{ cabecera_form.observaciones }}</td>
+        </tr>
+      </table>
+    </fieldset>
+    
+    <!-- Detalle del Movimiento -->
+    <fieldset>
+      <legend>Detalle del Movimiento</legend>
+      {{ detalle_formset.management_form }}
+      <table id="detalle-table">
+        <thead>
+          <tr>
+            <th>Artículo</th>
+            <th>Precio</th>
+            <th>Cantidad</th>
+            <th>Existencias</th>
+            <th>Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for form in detalle_formset.forms %}
+          <tr class="detail-row">
+            <td>
+              <div class="search-container">
+                <input type="text" class="search-input" placeholder="Buscar artículo..." data-index="{{ forloop.counter0 }}">
+                {{ form.articulo.as_hidden }}
+                <div class="results-box"></div>
+              </div>
+            </td>
+            <td>
+              {{ form.precio }}
+            </td>
+            <td>
+              {{ form.cantidad }}
+            </td>
+            <td>
+              {{ form.existencias }}
+            </td>
+            <td class="subtotal-cell">0.00</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </fieldset>
+    
+    <button type="submit" class="btn">Guardar Movimiento</button>
+  </form>
+  
+  <a href="{% url 'inventario_dashboard' %}" class="back-link">Regresar al Dashboard</a>
+  
+  <!-- jQuery -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script>
+    // Función de búsqueda: se activa al escribir en el campo de búsqueda
+    $(document).on('input', '.search-input', function(){
+      var $input = $(this);
+      var query = $input.val();
+      var $resultsBox = $input.siblings('.results-box');
+
+      if(query.length >= 2) {  // Empieza a buscar con al menos 2 caracteres
+        $.ajax({
+          url: "{% url 'articulo_search' %}",
+          data: { q: query },
+          dataType: 'json',
+          success: function(data){
+            $resultsBox.empty().show();
+            if(data.results.length > 0){
+              $.each(data.results, function(i, item){
+                var display = item.codigo + " - " + item.descripcion;
+                var $div = $("<div class='result-item'></div>").text(display);
+                $div.data('item', item);
+                $resultsBox.append($div);
+              });
+            } else {
+              $resultsBox.append("<div class='result-item'>No se encontraron resultados</div>");
+            }
+          },
+          error: function(err){
+            console.error("Error en AJAX:", err);
+          }
+        });
+      } else {
+        $resultsBox.hide();
+      }
+    });
+    
+    // Al hacer clic en un resultado, se rellenan los campos correspondientes
+    $(document).on('click', '.result-item', function(){
+      var item = $(this).data('item');
+      if(!item) return;
+      var $container = $(this).closest('.search-container');
+      $container.find('.search-input').val(item.descripcion);
+      // Asigna el ID al campo oculto
+      $container.find('input[type="hidden"]').val(item.id);
+      
+      var $row = $container.closest('.detail-row');
+      $row.find('input[name$="precio"]').val(item.precio);
+      $row.find('input[name$="existencias"]').val(item.stock);
+      
+      $container.find('.results-box').hide();
+    });
+    
+    // Recalcular subtotales cuando se modifique cantidad o precio
+    $(document).on('input', '.detail-row input[name$="cantidad"], .detail-row input[name$="precio"]', function(){
+      recalcularSubtotales();
+    });
+    
+    function recalcularSubtotales() {
+      $('.detail-row').each(function(){
+        var $row = $(this);
+        var precio = parseFloat($row.find('input[name$="precio"]').val()) || 0;
+        var cantidad = parseFloat($row.find('input[name$="cantidad"]').val()) || 0;
+        var subtotal = precio * cantidad;
+        $row.find('.subtotal-cell').text(subtotal.toFixed(2));
+      });
+    }
+    
+    recalcularSubtotales(); // Llamada inicial
+  </script>
+</body>
+</html>

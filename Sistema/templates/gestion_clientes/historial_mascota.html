@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Historial clínico – {{ mascota.nombre }}{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --brand-green:#078B75; --brand-orange:#FF7A00; --accent:#0aa78f;
+    --bg:#f6faf9; --text:#0f172a; --muted:#64748b; --border:#e3e9ed;
+    --card:#ffffff; --shadow-sm:0 4px 16px rgba(15,23,42,.08);
+  }
+  .page{ background:var(--bg); border-radius:20px; padding:20px }
+  .hero{
+    position:relative; overflow:hidden; border-radius:18px; padding:20px 18px; color:#fff;
+    background:
+      radial-gradient(900px 480px at -10% -30%, rgba(255,140,0,.28), transparent 40%),
+      radial-gradient(900px 480px at 120% -20%, rgba(7,139,117,.35), transparent 42%),
+      linear-gradient(120deg, var(--brand-green), var(--accent));
+    box-shadow:0 18px 45px rgba(15,23,42,.25);
+  }
+  .hero h1{ margin:0 0 4px; font-weight:900; letter-spacing:.3px }
+  .hero p{ margin:0; opacity:.95 }
+
+  .card-lite{
+    background:var(--card); border-radius:18px; border:1px solid var(--border);
+    box-shadow:var(--shadow-sm);
+  }
+  .badge-tag{
+    font-size:.78rem; border-radius:999px; padding:.2rem .6rem;
+    background:#ecfdf5; color:#047857; border:1px solid #bbf7d0;
+  }
+</style>
+
+<div class="page">
+
+  <!-- HERO -->
+  <section class="hero mb-3">
+    <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
+      <div>
+        <h1>Historial clínico de {{ mascota.nombre }}</h1>
+        <p>
+          Cliente: {{ mascota.cliente.nombre }} {{ mascota.cliente.apellido }}
+          {% if mascota.especie or mascota.raza %}
+            · <span class="small">
+              {% if mascota.especie %}{{ mascota.especie }}{% endif %}
+              {% if mascota.raza %} – {{ mascota.raza }}{% endif %}
+            </span>
+          {% endif %}
+        </p>
+        <span class="badge-tag">
+          <i class="bi bi-journal-medical me-1"></i>
+          {{ consultas|length }} consultas registradas
+        </span>
+      </div>
+      <div class="d-flex flex-column flex-sm-row gap-2">
+        <a href="{% url 'gestion_clientes:nueva_consulta' mascota.id %}" class="btn btn-light btn-sm fw-semibold">
+          <i class="bi bi-plus-lg me-1"></i> Nueva consulta
+        </a>
+        <a href="{% url 'gestion_clientes:mascota_list_global' %}" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-arrow-left"></i> Volver a mascotas
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- TARJETA RESUMEN + TABLA -->
+  <div class="row g-3">
+    <div class="col-12 col-lg-4">
+      <div class="card-lite p-3 h-100">
+        <h6 class="mb-3 text-muted text-uppercase small">Ficha de la mascota</h6>
+        <dl class="row mb-0 small">
+          <dt class="col-5">Nombre</dt><dd class="col-7">{{ mascota.nombre }}</dd>
+          <dt class="col-5">Cliente</dt><dd class="col-7">{{ mascota.cliente.nombre }} {{ mascota.cliente.apellido }}</dd>
+          <dt class="col-5">Especie</dt><dd class="col-7">{{ mascota.especie|default:"—" }}</dd>
+          <dt class="col-5">Raza</dt><dd class="col-7">{{ mascota.raza|default:"—" }}</dd>
+          <dt class="col-5">Sexo</dt><dd class="col-7">{{ mascota.sexo|default:"—" }}</dd>
+          <dt class="col-5">Edad</dt><dd class="col-7">{{ mascota.edad|default:"—" }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-8">
+      <div class="card-lite p-3">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <h6 class="mb-0 text-muted text-uppercase small">Consultas registradas</h6>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Motivo</th>
+                <th>Diagnóstico</th>
+                <th>Tratamiento</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in consultas %}
+              <tr>
+                <td>{{ c.fecha|date:"d/m/Y" }}</td>
+                <td>{{ c.motivo|default:"—" }}</td>
+                <td>{{ c.diagnostico|default:"—" }}</td>
+                <td>{{ c.tratamiento|default:"—" }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center py-4 text-muted">
+                  <i class="bi bi-emoji-smile"></i> Aún no hay consultas registradas para esta mascota.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

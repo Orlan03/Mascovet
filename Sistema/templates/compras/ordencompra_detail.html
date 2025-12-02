@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Orden de compra #{{ orden.id }}{% endblock %}
+{% block content %}
+
+<div class="container py-4">
+
+  <!-- Encabezado -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+      <img src="{% static 'img/mascovet-logo.png' %}" alt="MascotVet" style="width:42px;height:42px;object-fit:contain">
+      <div>
+        <h2 class="m-0 h4">Orden de compra #{{ orden.id }}</h2>
+        <div class="text-muted small">
+          Proveedor: <strong>{{ orden.proveedor.nombre }}</strong> ·
+          Fecha: {{ orden.fecha|date:"d/m/Y" }}
+        </div>
+      </div>
+    </div>
+    <a href="{% url 'compras:ordencompra_list' %}" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Volver a órdenes
+    </a>
+  </div>
+
+  <!-- Resumen de montos -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+      <div class="row g-3 align-items-center">
+        <div class="col-lg-4">
+          <div class="border rounded-3 p-3 mb-2">
+            <div class="text-muted small">Total de la orden</div>
+            <div class="fs-4 fw-semibold">$ {{ orden.total|floatformat:2 }}</div>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="badge text-bg-light">
+              Forma de pago: {{ orden.get_forma_pago_display }}
+            </span>
+            <span class="badge {% if orden.saldo > 0 %}text-bg-warning{% else %}text-bg-success{% endif %}">
+              Saldo actual: $ {{ orden.saldo|floatformat:2 }}
+            </span>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="text-muted small mb-1">Progreso de pago</div>
+          <div class="progress" style="height:10px;">
+            <div class="progress-bar {% if progreso_pct >= 100 %}bg-success{% elif progreso_pct >= 50 %}bg-info{% else %}bg-warning{% endif %}"
+                 role="progressbar"
+                 style="width: {{ progreso_pct|floatformat:0 }}%">
+            </div>
+          </div>
+          <div class="small mt-1">
+            Pagado: <strong>$ {{ pagado|floatformat:2 }}</strong>
+            · Restante: <strong>$ {{ orden.saldo|floatformat:2 }}</strong>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="border rounded-3 p-3 bg-light">
+            <div class="text-muted small mb-1">Proveedor</div>
+            <div class="fw-semibold">{{ orden.proveedor.nombre }}</div>
+            {% if orden.proveedor.telefono %}
+              <div class="small text-muted">Tel: {{ orden.proveedor.telefono }}</div>
+            {% endif %}
+            {% if orden.proveedor.email %}
+              <div class="small text-muted">Email: {{ orden.proveedor.email }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario de abono -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-light">
+      <strong><i class="bi bi-cash-coin me-1"></i> Registrar nuevo abono</strong>
+    </div>
+    <div class="card-body">
+      <form method="post" class="row g-3 align-items-end" novalidate>
+        {% csrf_token %}
+        <div class="col-md-4">
+          <label class="form-label">Monto a abonar</label>
+          {{ form_abono.valor }}
+          {% if form_abono.valor.errors %}
+            <div class="text-danger small">{{ form_abono.valor.errors.0 }}</div>
+          {% else %}
+            <div class="form-text">Saldo máximo: $ {{ orden.saldo|floatformat:2 }}</div>
+          {% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Observación</label>
+          {{ form_abono.observacion }}
+          {% if form_abono.observacion.errors %}
+            <div class="text-danger small">{{ form_abono.observacion.errors.0 }}</div>
+          {% endif %}
+        </div>
+        <div class="col-md-2 d-grid">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-save"></i> Guardar abono
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Historial de abonos -->
+  <div class="card shadow-sm border-0">
+    <div class="card-header bg-light">
+      <strong><i class="bi bi-journal-text me-1"></i> Historial de abonos</strong>
+    </div>
+    <div class="card-body">
+      {% if abonos %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Fecha</th>
+                <th>Observación</th>
+                <th class="text-end">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ab in abonos %}
+                <tr>
+                  <td>{{ ab.fecha|date:"d/m/Y" }}</td>
+                  <td>{{ ab.observacion|default:"(sin observación)" }}</td>
+                  <td class="text-end">$ {{ ab.valor|floatformat:2 }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">Todavía no hay abonos registrados para esta orden.</p>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

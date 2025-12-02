@@ -1,0 +1,254 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Iniciar Sesión – MascotVet</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --primary:#078B75;   /* teal del logo */
+      --accent:#FF7A00;    /* naranja del logo */
+      --bg:#f7fafc;
+      --card:#ffffff;
+      --ink:#0f172a;
+      --muted:#64748b;
+      --border:#e5e7eb;
+      --radius:18px;
+      --shadow:0 24px 70px rgba(9, 14, 24, .15);
+    }
+
+    *{ box-sizing:border-box }
+    html,body{ height:100% }
+    body{
+      margin:0;
+      font-family:'Poppins', system-ui, -apple-system, Segoe UI, Roboto, Arial, Helvetica, sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(900px 500px at -10% -10%, rgba(7,139,117,.12), transparent 60%),
+        radial-gradient(800px 520px at 110% 0%, rgba(255,122,0,.10), transparent 60%),
+        var(--bg);
+      display:grid;
+      place-items:center;
+      padding:22px;
+    }
+
+    .shell{
+      display:grid;
+      grid-template-columns: 1fr 1.1fr;
+      width:min(960px, 95vw);
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      overflow:hidden;
+      box-shadow:var(--shadow);
+    }
+
+    /* Panel de marca (izq) */
+    .brand-side{
+      position:relative;
+      background:
+        linear-gradient(135deg, rgba(7,139,117,.95), rgba(7,139,117,.75) 55%, rgba(255,122,0,.70));
+      color:#fff;
+      padding:42px 36px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      min-height:420px;
+    }
+    .brand-top{
+      display:flex; align-items:center; gap:14px;
+    }
+    .brand-badge{
+      width:64px; height:64px; border-radius:50%;
+      background:#fff;
+      display:grid; place-items:center;
+      box-shadow:0 10px 24px rgba(0,0,0,.18);
+    }
+    .brand-badge img{ width:46px; height:46px; object-fit:contain }
+    .brand-name{ font-weight:700; letter-spacing:.3px; font-size:1.15rem }
+
+    .brand-copy h2{
+      margin:22px 0 8px; font-size:1.6rem; line-height:1.2;
+    }
+    .brand-copy p{
+      margin:0; color:#eef8f6; font-weight:300;
+    }
+    .brand-foot{
+      font-size:.85rem; color:#e6fffa; opacity:.9;
+    }
+
+    /* Formulario (der) */
+    .form-side{
+      padding:42px 38px;
+      background:linear-gradient(180deg, #fff, rgba(255,255,255,.92));
+    }
+    .title{
+      margin:0 0 4px; font-size:1.4rem; text-align:left; font-weight:700;
+    }
+    .subtitle{
+      margin:0 0 22px; color:var(--muted); font-size:.95rem;
+    }
+
+    .messages{ margin:0 0 14px; padding:0 }
+    .messages li{
+      list-style:none; margin:0 0 10px; padding:10px 12px; border-radius:12px;
+      background:rgba(7,139,117,.08); border:1px solid #cdeae4; color:#0b5248; font-size:.92rem;
+    }
+    .non-field-errors{
+      margin:0 0 14px; padding:10px 12px; border-radius:12px;
+      background:rgba(255,122,0,.08); border:1px solid rgba(255,122,0,.35); color:#7a3b00; font-size:.92rem;
+    }
+
+    form{ display:grid; gap:14px }
+
+    .field{ display:block }
+    .field label{
+      display:block; font-size:.9rem; font-weight:600; margin:0 0 6px 2px; color:#0b2433;
+    }
+    .control{
+      position:relative;
+    }
+    .control input{
+      width:100%;
+      border:1.5px solid var(--border);
+      border-radius:14px;
+      padding:12px 14px;
+      font-size:15px;
+      outline:none;
+      background:#fff;
+      transition:border .2s, box-shadow .2s, transform .06s;
+    }
+    .control input:focus{
+      border-color:var(--primary);
+      box-shadow:0 0 0 6px rgba(7,139,117,.18);
+    }
+    .error{
+      margin-top:8px; font-size:.85rem; color:#9a3412;
+      background:#fff7ed; border:1px solid #fed7aa; padding:8px 10px; border-radius:10px;
+    }
+
+    .row{
+      display:flex; gap:10px; align-items:center; justify-content:space-between;
+      margin-top:2px; flex-wrap:wrap;
+      font-size:.92rem;
+    }
+    .row a{ color:var(--primary); text-decoration:none; font-weight:600 }
+    .row a:hover{ text-decoration:underline }
+
+    .btn{
+      width:100%; border:none; cursor:pointer; color:#fff; font-weight:700;
+      padding:12px 16px; border-radius:14px; font-size:15px;
+      background-image:linear-gradient(135deg, var(--primary), var(--accent));
+      box-shadow:0 12px 28px rgba(7,139,117,.22);
+      transition:transform .06s ease, filter .2s ease;
+    }
+    .btn:hover{ filter:saturate(1.05) brightness(1.02) }
+    .btn:active{ transform:translateY(1px) }
+
+    /* Botón mostrar/ocultar contraseña */
+    .toggle-pass{
+      position:absolute; right:10px; top:50%; transform:translateY(-50%);
+      border:none; background:transparent; cursor:pointer;
+      font-size:.9rem; color:var(--primary); padding:6px 8px; border-radius:8px;
+    }
+    .toggle-pass:hover{ text-decoration:underline }
+
+    /* Responsive */
+    @media (max-width: 860px){
+      .shell{ grid-template-columns: 1fr }
+      .brand-side{ min-height:220px; padding:28px 22px }
+      .form-side{ padding:28px 22px }
+    }
+  </style>
+</head>
+<body>
+
+  <section class="shell">
+    <!-- LADO MARCA -->
+    <aside class="brand-side">
+      <div class="brand-top">
+        <span class="brand-badge">
+          <img src="{% static 'img/logo.png' %}" alt="MascotVet">
+        </span>
+        <div class="brand-name">MascotVet</div>
+      </div>
+
+      <div class="brand-copy">
+        <h2>Cuida más, administra mejor.</h2>
+        <p>Tu panel de gestión veterinaria con citas, pacientes y ventas en un solo lugar.</p>
+      </div>
+
+      <div class="brand-foot">
+        © {{ now|date:"Y" }} MascotVet • Centro Veterinario
+      </div>
+    </aside>
+
+    <!-- LADO FORM -->
+    <main class="form-side">
+      <h1 class="title">Inicia sesión</h1>
+      <p class="subtitle">Accede al panel administrativo</p>
+
+      {% if messages %}
+        <ul class="messages">
+          {% for message in messages %}
+            <li>{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if form.non_field_errors %}
+        <div class="non-field-errors">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% for field in form %}
+          <div class="field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <div class="control" data-field-name="{{ field.name }}">
+              {{ field }}
+            </div>
+
+            {% if field.errors %}
+              <div class="error">{{ field.errors|striptags }}</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+
+        <div class="row">
+          <span></span>
+          <a href="#">¿Olvidaste tu contraseña?</a>
+        </div>
+
+        <button class="btn" type="submit">Acceder</button>
+      </form>
+    </main>
+  </section>
+
+  <script>
+    // Inserta botón "Mostrar/Ocultar" en el campo password si existe
+    (function(){
+      const controls = document.querySelectorAll('.control');
+      controls.forEach(c => {
+        const input = c.querySelector('input[type="password"]');
+        if(!input) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'toggle-pass';
+        btn.textContent = 'Mostrar';
+        btn.addEventListener('click', () => {
+          const isPass = input.type === 'password';
+          input.type = isPass ? 'text' : 'password';
+          btn.textContent = isPass ? 'Ocultar' : 'Mostrar';
+        });
+        c.appendChild(btn);
+      });
+    })();
+  </script>
+
+</body>
+</html>

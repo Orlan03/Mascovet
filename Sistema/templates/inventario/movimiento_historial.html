@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Historial de Movimientos – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  .badge-ing { background:#e8f7f2; color:#0f766e; border:1px solid #99f6e4; }
+  .badge-egr { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+  .card-soft{ background:#fff; border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow-sm) }
+  .table > :not(caption) > * > * { vertical-align: middle; }
+</style>
+
+<section class="mb-3 hero-sm">
+  <div>
+    <h1 class="m-0">Historial de movimientos</h1>
+    <p class="mb-0">Escribe para buscar; la tabla se actualiza sola.</p>
+  </div>
+  <div>
+    <a href="{% url 'inventario:movimiento_create' %}" class="btn btn-outline-light btn-sm">
+      <i class="bi bi-plus-lg me-1"></i> Nuevo movimiento
+    </a>
+  </div>
+</section>
+
+<div class="card-soft p-3 mb-3">
+  <form id="filter-form" class="row g-2" onsubmit="return false;">
+    <div class="col-12 col-md-3">
+      <label class="form-label">Buscar</label>
+      <input id="f-q" type="text" value="{{ q }}" class="form-control" placeholder="Número, observación o artículo…">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label">Tipo</label>
+      <select id="f-tipo" class="form-select">
+        <option value="">Todos</option>
+        <option value="INGRESOS" {% if tipo == 'INGRESOS' %}selected{% endif %}>Ingresos</option>
+        <option value="EGRESOS"  {% if tipo == 'EGRESOS'  %}selected{% endif %}>Egresos</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label">Desde</label>
+      <input id="f-desde" type="date" value="{{ desde }}" class="form-control">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label">Hasta</label>
+      <input id="f-hasta" type="date" value="{{ hasta }}" class="form-control">
+    </div>
+    <div class="col-12 col-md-3 d-flex align-items-end gap-2">
+      <button id="btn-clear" class="btn btn-ghost w-100">Limpiar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card-soft p-0">
+  <div class="table-responsive">
+    <table class="table mb-0" id="hist-table">
+      <thead class="table-light">
+        <tr>
+          <th>Número</th>
+          <th>Tipo</th>
+          <th class="text-nowrap">Fecha</th>
+          <th>Observaciones</th>
+          <th class="text-end">Total</th>
+          <th class="text-center">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="hist-tbody">
+        {# Render inicial del servidor (fallback sin JS) #}
+        {% for m in movimientos %}
+        <tr>
+          <td class="fw-semibold">
+            <a href="{% url 'inventario:movimiento_detail' m.pk %}" class="text-decoration-none">{{ m.numero|default:"—" }}</a>
+          </td>
+          <td>
+            {% if m.tipo == 'INGRESOS' %}
+            <span class="badge badge-ing">INGRESOS</span>
+            {% else %}
+            <span class="badge badge-egr">EGRESOS</span>
+            {% endif %}
+          </td>
+          <td class="text-nowrap">{{ m.fecha|date:"Y-m-d" }}</td>
+          <td class="text-truncate" style="max-width: 380px">{{ m.observaciones|default:"—" }}</td>
+          <td class="text-end">${{ m.total|default:0|floatformat:2 }}</td>
+          <td class="text-center">
+            <a href="{% url 'inventario:movimiento_detail' m.pk %}" class="btn btn-sm btn-ghost">Ver</a>
+            <a href="{% url 'inventario:movimiento_update' m.pk %}" class="btn btn-sm btn-brand">Editar</a>
+            <a href="{% url 'inventario:movimiento_delete' m.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No hay movimientos</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center p-3" id="hist-pager">
+    <small class="text-muted" id="page-info">
+      {% if is_paginated %}Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}{% endif %}
+    </small>
+    <div class="btn-group btn-group-sm" role="group">
+      <button class="btn btn-outline-secondary" id="btn-prev" disabled>Anterior</button>
+      <button class="btn btn-outline-secondary" id="btn-next" disabled>Siguiente</button>
+    </div>
+  </div>
+</div>
+
+{# patrones de ruta para construir urls en JS #}
+<div id="route-patterns"
+     data-detail="{% url 'inventario:movimiento_detail' 12345 %}"
+     data-edit="{% url 'inventario:movimiento_update' 12345 %}"
+     data-delete="{% url 'inventario:movimiento_delete' 12345 %}"></div>
+
+<script>
+(function(){
+  const api = "{% url 'inventario:movimiento_historial_api' %}";
+  const tbody = document.getElementById('hist-tbody');
+  const pageInfo = document.getElementById('page-info');
+  const prevBtn = document.getElementById('btn-prev');
+  const nextBtn = document.getElementById('btn-next');
+
+  const patt = document.getElementById('route-patterns');
+  const pDetail = patt.dataset.detail;
+  const pEdit   = patt.dataset.edit;
+  const pDel    = patt.dataset.delete;
+  const R = (pattern, id) => pattern.replace('12345', id);
+
+  const fQ = document.getElementById('f-q');
+  const fTipo = document.getElementById('f-tipo');
+  const fDesde = document.getElementById('f-desde');
+  const fHasta = document.getElementById('f-hasta');
+  const btnClear = document.getElementById('btn-clear');
+
+  let state = { q: fQ.value.trim(), tipo: fTipo.value, desde: fDesde.value, hasta: fHasta.value, page: 1, num_pages: 1 };
+
+  const money = n => (Number(n)||0).toLocaleString('es-EC',{minimumFractionDigits:2, maximumFractionDigits:2});
+  const debounce = (fn,ms=300)=>{ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; };
+
+  function rowHTML(m){
+    const badge = m.tipo === 'INGRESOS'
+      ? '<span class="badge badge-ing">INGRESOS</span>'
+      : '<span class="badge badge-egr">EGRESOS</span>';
+    return `
+      <tr>
+        <td class="fw-semibold"><a href="${R(pDetail,m.id)}" class="text-decoration-none">${m.numero || '—'}</a></td>
+        <td>${badge}</td>
+        <td class="text-nowrap">${m.fecha || '—'}</td>
+        <td class="text-truncate" style="max-width:380px">${m.observaciones || '—'}</td>
+        <td class="text-end">$${money(m.total)}</td>
+        <td class="text-center">
+          <a href="${R(pDetail,m.id)}" class="btn btn-sm btn-ghost">Ver</a>
+          <a href="${R(pEdit,m.id)}" class="btn btn-sm btn-brand">Editar</a>
+          <a href="${R(pDel,m.id)}" class="btn btn-sm btn-danger">Eliminar</a>
+        </td>
+      </tr>`;
+  }
+
+  async function load(){
+    const url = new URL(api, window.location.origin);
+    if(state.q) url.searchParams.set('q', state.q);
+    if(state.tipo) url.searchParams.set('tipo', state.tipo);
+    if(state.desde) url.searchParams.set('desde', state.desde);
+    if(state.hasta) url.searchParams.set('hasta', state.hasta);
+    url.searchParams.set('page', state.page);
+    url.searchParams.set('page_size', 20);
+
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Cargando…</td></tr>`;
+    prevBtn.disabled = nextBtn.disabled = true;
+    pageInfo.textContent = '';
+
+    try{
+      const res = await fetch(url, { credentials: 'same-origin', headers: {'X-Requested-With':'XMLHttpRequest'} });
+      const data = await res.json();
+      const rows = data.results || [];
+      tbody.innerHTML = rows.length ? rows.map(rowHTML).join('') :
+        `<tr><td colspan="6" class="text-center text-muted py-4">Sin resultados</td></tr>`;
+      state.num_pages = data.num_pages || 1;
+      pageInfo.textContent = `Página ${data.page || 1} de ${state.num_pages}`;
+      prevBtn.disabled = (data.page <= 1);
+      nextBtn.disabled = (data.page >= state.num_pages);
+    }catch(e){
+      console.error(e);
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">Error al cargar</td></tr>`;
+    }
+  }
+
+  // Eventos (tiempo real)
+  fQ.addEventListener('input', debounce(()=>{ state.q = fQ.value.trim(); state.page = 1; load(); }, 250));
+  [fTipo, fDesde, fHasta].forEach(el => el.addEventListener('change', ()=>{ state[el.id.slice(2).toLowerCase()] = el.value; state.page = 1; load(); }));
+  btnClear.addEventListener('click', (e)=>{ e.preventDefault(); fQ.value=''; fTipo.value=''; fDesde.value=''; fHasta.value=''; state={q:'',tipo:'',desde:'',hasta:'',page:1,num_pages:1}; load(); });
+
+  prevBtn.addEventListener('click', ()=>{ if(state.page>1){ state.page--; load(); } });
+  nextBtn.addEventListener('click', ()=>{ if(state.page<state.num_pages){ state.page++; load(); } });
+
+  // Primera carga en vivo
+  load();
+})();
+</script>
+{% endblock %}

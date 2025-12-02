@@ -1,0 +1,427 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Nota de Venta – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  /* HERO */
+  .hero{
+    border-radius:16px; padding:22px 18px; color:#fff;
+    background: linear-gradient(120deg, var(--primary), var(--accent));
+    box-shadow: var(--shadow-lg); margin-bottom:14px; position:relative; overflow:hidden;
+  }
+  .hero::after{
+    content:""; position:absolute; inset:-40% -20% auto -20%; height:260%;
+    background:
+      radial-gradient(closest-side, rgba(255,255,255,.22), transparent 65%) 0 0/220px 220px,
+      radial-gradient(closest-side, rgba(255,255,255,.12), transparent 65%) 110px 110px/220px 220px;
+    opacity:.35; transform: rotate(8deg); pointer-events:none;
+  }
+  .hero h1{ margin:0 0 4px; font-weight:900; letter-spacing:.3px }
+  .hero p{ margin:0; opacity:.95 }
+
+  /* Tarjetas secciones */
+  .card-soft{ background:#fff; border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow-sm) }
+  .section-title{ font-weight:800; margin:0 0 8px }
+
+  /* Typeahead (cliente y producto) */
+  .ta-wrap{ position:relative }
+  .ta-input{ width:100%; border:1.5px solid var(--border); border-radius:12px; padding:10px 12px; outline:none; }
+  .ta-input:focus{ border-color:var(--primary); box-shadow:0 0 0 6px rgba(7,139,117,.18) }
+  .ta-box{
+    position:absolute; left:0; right:0; top:100%;
+    background:#fff; border:1px solid var(--border); border-top:none;
+    max-height:260px; overflow:auto; z-index:20; display:none;
+    border-radius:0 0 12px 12px; box-shadow: var(--shadow-sm);
+  }
+  .ta-item{ padding:.55rem .75rem; cursor:pointer; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between; gap:.75rem }
+  .ta-item:last-child{ border-bottom:none }
+  .ta-item:hover,.ta-item.active{ background:#f6faf8 }
+  .muted{ color:var(--muted); font-size:.9rem }
+
+  /* Tabla productos */
+  .table-wrap{ overflow:hidden }
+  .table-scroll{ max-height:58vh; overflow:auto }
+  table{ width:100%; border-collapse:collapse }
+  thead th{
+    position:sticky; top:0; z-index:1; background:#fff; border-bottom:1px solid var(--border);
+    padding:.6rem .7rem; text-align:center;
+  }
+  tbody td{ padding:.45rem .55rem; border-bottom:1px solid #f1f5f9; text-align:center; vertical-align:middle }
+  tbody tr:hover{ background:#f8fafc }
+  .prod-cell{ position:relative; min-width:280px }
+  .num{ font-variant-numeric: tabular-nums }
+  .btn-icon{
+    --size:34px; width:var(--size); height:var(--size);
+    display:inline-grid; place-items:center; border-radius:10px; border:1px solid var(--border); background:#fff;
+  }
+  .btn-icon:hover{ transform:translateY(-1px); box-shadow:var(--shadow-sm) }
+
+  /* Totales */
+  .totals-card .k{ color:#64748b }
+  .totals-card .v{ font-weight:900; font-variant-numeric: tabular-nums }
+
+  /* Sticky acciones */
+  .sticky-actions{
+    position:sticky; bottom:0; background:#fff; border-top:1px solid var(--border);
+    padding:10px 12px; display:flex; justify-content:flex-end; gap:.6rem; z-index:5
+  }
+</style>
+
+<div class="container py-3 py-md-4">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
+      <div>
+        <h1 class="m-0">Nota de Venta</h1>
+        <p class="mb-0">Busca el cliente, añade productos con Enter y calcula totales automáticamente.</p>
+      </div>
+      <div>
+        <a href="{% url 'ventas:reporte_ventas' %}" class="btn btn-light btn-sm"><i class="bi bi-bar-chart-line me-1"></i> Reportes</a>
+      </div>
+    </div>
+  </section>
+
+  <form method="POST" action="{% url 'ventas:guardar_venta' %}" autocomplete="off" class="card-soft">
+    {% csrf_token %}
+
+    <!-- ======= CLIENTE ======= -->
+    <div class="p-3 p-md-4 border-bottom">
+      <h5 class="section-title">Cliente</h5>
+      <div class="row g-3">
+        <div class="col-12 col-md-4">
+          <label class="form-label">Buscar cliente</label>
+          <div class="ta-wrap">
+            <input id="buscarCliente" type="text" class="ta-input" placeholder="Nombre o cédula…">
+            <div id="boxClientes" class="ta-box"></div>
+          </div>
+          <input type="hidden" name="cliente_id" id="id_cliente">
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label">Cédula</label>
+          <input id="cedula_cliente" type="text" class="form-control" readonly>
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label">Razón social</label>
+          <input id="nombre_cliente" type="text" class="form-control" readonly>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label">Dirección</label>
+          <input id="direccion_cliente" type="text" class="form-control" readonly>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label">Teléfono</label>
+          <input id="telefono_cliente" type="text" class="form-control" readonly>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label">Correo</label>
+          <input id="correo_cliente" type="email" class="form-control" readonly>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======= OBSERVACIÓN / FORMA DE PAGO ======= -->
+    <div class="p-3 p-md-4 border-bottom">
+      <div class="row g-3">
+        <div class="col-12 col-md-8">
+          <label class="form-label">Observación</label>
+          <textarea name="observacion" rows="2" class="form-control" placeholder="Opcional…"></textarea>
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label">Forma de pago</label>
+          <select name="forma_pago" class="form-select">
+            <option value="CONTADO">Contado</option>
+            <option value="CREDITO">Crédito</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======= PRODUCTOS ======= -->
+    <div class="p-3 p-md-4">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <h5 class="section-title m-0">Productos</h5>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" id="addRow" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Agregar producto
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap card-soft p-0">
+        <div class="table-scroll">
+          <table class="mb-0">
+            <thead>
+              <tr>
+                <th style="min-width:320px">Producto</th>
+                <th style="min-width:90px">Cant.</th>
+                <th style="min-width:110px">Precio</th>
+                <th style="min-width:110px">Desc.</th>
+                <th style="min-width:110px">Total</th>
+                <th style="min-width:90px">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tbody">
+              <!-- Filas dinámicas -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="row g-3 align-items-stretch mt-3">
+        <div class="col-12 col-lg-7">
+          <small class="text-muted">Tip: escribe el nombre/código, navega con ↑/↓ y presiona <b>Enter</b> para elegir. Al elegir, se añade automáticamente una nueva fila.</small>
+        </div>
+        <div class="col-12 col-lg-5">
+          <div class="card-soft totals-card p-3">
+            <div class="d-flex justify-content-between"><span class="k">Subtotal 12%</span><span class="v" id="sub12">$0.00</span></div>
+            <div class="d-flex justify-content-between"><span class="k">Subtotal 0%</span><span class="v" id="sub0">$0.00</span></div>
+            <div class="d-flex justify-content-between"><span class="k">IVA 12%</span><span class="v" id="iva">$0.00</span></div>
+            <hr class="my-2">
+            <div class="d-flex justify-content-between fs-5"><span>Total</span><span class="v" id="total">$0.00</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACCIONES -->
+    <div class="sticky-actions">
+      <a href="{% url 'ventas:ventas_dashboard' %}" class="btn btn-ghost">Cancelar</a>
+      <button type="submit" class="btn btn-brand"><i class="bi bi-save me-1"></i> Guardar venta</button>
+    </div>
+
+    <!-- Template de fila -->
+    <template id="row-tpl">
+      <tr class="row-item">
+        <td class="prod-cell">
+          <div class="ta-wrap">
+            <input type="text" class="ta-input ta-prod" placeholder="Código, nombre o descripción…">
+            <div class="ta-box"></div>
+          </div>
+          <input type="hidden" name="producto_id[]" class="p-id">
+          <input type="hidden" name="producto_codigo[]" class="p-cod">
+          <div class="text-start mt-1">
+            <small class="muted p-extra"></small>
+          </div>
+        </td>
+        <td><input type="number" class="form-control qty num" name="cantidad[]" value="1" min="1" step="1"></td>
+        <td><input type="number" class="form-control price num" name="precio[]" value="0.00" min="0" step="0.01"></td>
+        <td><input type="number" class="form-control disc num" name="descuento[]" value="0.00" min="0" step="0.01"></td>
+        <td class="line-total num">$0.00</td>
+        <td>
+          <button type="button" class="btn-icon remove" title="Quitar"><i class="bi bi-x-lg"></i></button>
+        </td>
+      </tr>
+    </template>
+  </form>
+</div>
+
+<script>
+(function(){
+  // ====== ENDPOINTS (ajusta si tus nombres difieren) ======
+  const urlClientes = "{% url 'ventas:buscar_clientes_historial' %}"; // acepta ?term= o ?q=
+  const urlProductos = "{% url 'articulo_catalogo_api' %}"; // acepta ?q=
+
+  // ====== UTIL ======
+  const $, $$ = (s,ctx=document)=>ctx.querySelector(s), (ss,ctx=document)=>[...ctx.querySelectorAll(ss)];
+  const money = n => (Number(n)||0).toLocaleString('es-EC',{minimumFractionDigits:2, maximumFractionDigits:2});
+  const fmt2  = n => (Number(n)||0).toFixed(2);
+
+  // ====== CLIENTE TYPEAHEAD ======
+  const inpCli = $("#buscarCliente");
+  const boxCli = $("#boxClientes");
+  let cliRes = [], cliIdx = -1, cliT;
+
+  function cliDebounce(fn, ms=250){ return (...a)=>{ clearTimeout(cliT); cliT=setTimeout(()=>fn(...a),ms); }; }
+
+  inpCli.addEventListener('input', cliDebounce(async ()=>{
+    const q = inpCli.value.trim();
+    if(q.length < 2){ boxCli.style.display='none'; boxCli.innerHTML=''; cliRes=[]; cliIdx=-1; return; }
+    try{
+      const url = new URL(urlClientes, window.location.origin);
+      url.searchParams.set('term', q); // compat jQuery UI
+      url.searchParams.set('q', q);
+      const res = await fetch(url);
+      const data = await res.json();
+      // Soportamos dos formatos: array simple [{id,label,value,...}] o {results:[]}
+      cliRes = Array.isArray(data) ? data : (data.results || []);
+      renderCliBox();
+    }catch(e){ console.error(e); }
+  }, 250));
+
+  inpCli.addEventListener('keydown', (ev)=>{
+    if(boxCli.style.display!=='block') return;
+    const max = cliRes.length-1;
+    if(ev.key==='ArrowDown'){ ev.preventDefault(); if(cliIdx<max) cliIdx++; markCli(); }
+    else if(ev.key==='ArrowUp'){ ev.preventDefault(); if(cliIdx>0) cliIdx--; markCli(); }
+    else if(ev.key==='Enter'){ ev.preventDefault(); if(cliIdx>=0) chooseClient(cliRes[cliIdx]); }
+    else if(ev.key==='Escape'){ boxCli.style.display='none'; }
+  });
+
+  boxCli.addEventListener('mousedown', (ev)=>{
+    const row = ev.target.closest('.ta-item'); if(!row) return;
+    const pos = Number(row.dataset.i); if(Number.isInteger(pos)) chooseClient(cliRes[pos]);
+  });
+
+  function renderCliBox(){
+    if(!cliRes.length){ boxCli.innerHTML = `<div class="ta-item"><span class="muted">Sin resultados</span></div>`; boxCli.style.display='block'; return; }
+    boxCli.innerHTML = cliRes.map((c,i)=>`
+      <div class="ta-item ${i===cliIdx?'active':''}" data-i="${i}">
+        <div>
+          <div><strong>${(c.label||c.nombre||'').toString()}</strong></div>
+          <div class="muted">${(c.cedula||'')}${c.cedula?' · ':''}${(c.email||'')}</div>
+        </div>
+        <div class="muted">${c.telefono||''}</div>
+      </div>
+    `).join('');
+    boxCli.style.display='block';
+  }
+  function markCli(){ [...boxCli.children].forEach((el,i)=> el.classList.toggle('active', i===cliIdx)); }
+  function chooseClient(c){
+    $("#id_cliente").value = c.id || '';
+    $("#cedula_cliente").value = c.cedula || '';
+    $("#nombre_cliente").value = c.nombre || c.label || c.value || '';
+    $("#direccion_cliente").value = c.direccion || '';
+    $("#telefono_cliente").value = c.telefono || '';
+    $("#correo_cliente").value = c.email || '';
+    $("#boxClientes").style.display='none';
+  }
+  document.addEventListener('click', (e)=>{ if(!$(".ta-wrap", inpCli.parentElement).contains(e.target)) { boxCli.style.display='none'; } });
+
+  // ====== PRODUCTOS ======
+  const tbody = $("#tbody");
+  const tpl = $("#row-tpl");
+
+  function addRow(focus=true){
+    const node = tpl.content.cloneNode(true);
+    const row = node.querySelector('tr');
+    tbody.appendChild(node);
+    attachRow(row);
+    if(focus) row.querySelector('.ta-prod').focus();
+    return row;
+  }
+
+  function attachRow(row){
+    const inp = $('.ta-prod', row);
+    const box = $('.ta-box', row);
+    const qty = $('.qty', row);
+    const price = $('.price', row);
+    const disc = $('.disc', row);
+    let res = [], idx = -1, t;
+
+    // Debounce
+    function debounced(fn, ms=250){ return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; }
+
+    inp.addEventListener('input', debounced(async ()=>{
+      const q = inp.value.trim();
+      if(q.length<2){ box.style.display='none'; box.innerHTML=''; res=[]; idx=-1; return; }
+      try{
+        const url = new URL(urlProductos, window.location.origin);
+        url.searchParams.set('q', q);
+        const r = await fetch(url);
+        const data = await r.json();
+        res = data.results || [];
+        idx = res.length?0:-1;
+        renderBox();
+      }catch(e){ console.error(e); }
+    }, 250));
+
+    inp.addEventListener('keydown', (ev)=>{
+      if(box.style.display!=='block') return;
+      const max = res.length-1;
+      if(ev.key==='ArrowDown'){ ev.preventDefault(); if(idx<max) idx++; mark(); }
+      else if(ev.key==='ArrowUp'){ ev.preventDefault(); if(idx>0) idx--; mark(); }
+      else if(ev.key==='Enter'){ ev.preventDefault(); if(idx>=0) choose(res[idx], row); }
+      else if(ev.key==='Escape'){ box.style.display='none'; }
+    });
+
+    box.addEventListener('mousedown', (ev)=>{
+      const it = ev.target.closest('.ta-item'); if(!it) return;
+      const pos = Number(it.dataset.i); if(Number.isInteger(pos)) choose(res[pos], row);
+    });
+
+    document.addEventListener('click', (e)=>{ if(!row.contains(e.target)) box.style.display='none'; });
+
+    function renderBox(){
+      if(!res.length){ box.innerHTML = `<div class="ta-item"><span class="muted">Sin resultados</span></div>`; box.style.display='block'; return; }
+      box.innerHTML = res.map((p,i)=>`
+        <div class="ta-item ${i===idx?'active':''}" data-i="${i}">
+          <div>
+            <div><strong>${(p.codigo?p.codigo+' – ':'')+(p.nombre||p.descripcion||'')}</strong></div>
+            <div class="muted">${p.grupo||''}</div>
+          </div>
+          <div class="text-end">
+            <div>$${money(p.pvp||p.precio||0)}</div>
+            <div class="muted">Stock: ${money(p.stock||0)}</div>
+          </div>
+        </div>
+      `).join('');
+      box.style.display='block';
+    }
+    function mark(){ [...box.children].forEach((el,i)=> el.classList.toggle('active', i===idx)); }
+
+    function choose(p, row){
+      // Visible y ocultos
+      $('.ta-prod', row).value = (p.codigo? p.codigo+' – ' : '') + (p.nombre||p.descripcion||'');
+      $('.p-id', row).value = p.id || '';
+      $('.p-cod', row).value = p.codigo || '';
+      $('.p-extra', row).textContent = `Stock: ${money(p.stock||0)} · ${p.grupo||''} ${p.iva?'· Con IVA':''}`;
+      // Precio por defecto
+      $('.price', row).value = fmt2(p.pvp || p.precio || 0);
+      // Marca de IVA en dataset
+      row.dataset.iva = p.iva ? '1' : '0';
+      // Cantidad por defecto
+      if(!$('.qty', row).value) $('.qty', row).value = 1;
+
+      calcRow(row); calcTotals();
+      box.style.display='none'; box.innerHTML='';
+
+      // Agregar siguiente fila y enfocar
+      const next = addRow(true);
+    }
+
+    // Recalcular línea
+    [qty, price, disc].forEach(el=>{
+      el.addEventListener('input', ()=>{ calcRow(row); calcTotals(); });
+    });
+
+    $('.remove', row).addEventListener('click', ()=>{
+      row.remove(); calcTotals();
+    });
+  }
+
+  function calcRow(row){
+    const q = Number($('.qty', row).value||0);
+    const pr= Number($('.price', row).value||0);
+    const dc= Number($('.disc', row).value||0);
+    const tot = Math.max(0, q*pr - dc);
+    $('.line-total', row).textContent = '$'+fmt2(tot);
+  }
+
+  function calcTotals(){
+    let subIVA=0, subCERO=0;
+    $$('#tbody .row-item').forEach(r=>{
+      const q = Number($('.qty', r)?.value||0);
+      const pr= Number($('.price', r)?.value||0);
+      const dc= Number($('.disc', r)?.value||0);
+      const base = Math.max(0, q*pr - dc);
+      if((r.dataset.iva||'0')==='1') subIVA += base; else subCERO += base;
+    });
+    const iva = subIVA * 0.12;
+    const total = subIVA + subCERO + iva;
+    $('#sub12').textContent = '$'+money(subIVA);
+    $('#sub0').textContent  = '$'+money(subCERO);
+    $('#iva').textContent   = '$'+money(iva);
+    $('#total').textContent = '$'+money(total);
+  }
+
+  // Inicial: una fila
+  addRow(true);
+
+  // Botón agregar
+  $('#addRow').addEventListener('click', ()=> addRow(true));
+})();
+</script>
+{% endblock %}

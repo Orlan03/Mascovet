@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="container my-4">
+  <h2 class="mb-3">{% if object %}Editar{% else %}Crear{% endif %} Proveedor</h2>
+  <div class="card p-4">
+    <form method="post">{% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="btn btn-success">Guardar</button>
+      <a href="{% url 'compras:proveedor_list' %}" class="btn btn-secondary">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

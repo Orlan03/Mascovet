@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ accion }} Mascota – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --brand-green:#078B75;
+    --accent:#0aa78f;
+    --border:#e5e7eb;
+    --bg:#f6faf9;
+    --text:#0f172a;
+    --muted:#6b7280;
+  }
+
+  .mv-page{
+    background:var(--bg);
+    border-radius:20px;
+    padding:18px 18px 22px;
+  }
+
+  /* HERO */
+  .mv-hero{
+    border-radius:16px;
+    padding:14px 18px;
+    color:#fff;
+    background:
+      radial-gradient(900px 480px at 0% -10%, rgba(255,140,0,.28), transparent 40%),
+      radial-gradient(900px 480px at 120% -10%, rgba(7,139,117,.35), transparent 42%),
+      linear-gradient(120deg, var(--brand-green), var(--accent));
+    box-shadow:0 16px 40px rgba(15,23,42,.18);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+  .mv-hero h1{
+    margin:0;
+    font-size:1.25rem;
+    font-weight:800;
+    letter-spacing:.02em;
+  }
+  .mv-hero p{
+    margin:2px 0 0;
+    font-size:.9rem;
+    opacity:.92;
+  }
+  .mv-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:.4rem;
+    padding:.20rem .6rem;
+    border-radius:999px;
+    background:#ecfdf5;
+    color:#047857;
+    font-size:.8rem;
+    font-weight:600;
+  }
+
+  /* CARD FORM */
+  .card-soft{
+    margin-top:14px;
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:16px;
+    box-shadow:0 6px 18px rgba(15,23,42,.06);
+    padding:16px 18px 18px;
+  }
+
+  .mv-form-title{
+    font-size:.95rem;
+    font-weight:700;
+    color:var(--text);
+    margin-bottom:4px;
+  }
+  .mv-form-sub{
+    font-size:.8rem;
+    color:var(--muted);
+    margin-bottom:12px;
+  }
+
+  .grid{
+    display:grid;
+    gap:12px 14px;
+    grid-template-columns:1fr;
+  }
+  @media (min-width: 768px){
+    .grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  .full{ grid-column:1/-1; }
+
+  .mv-field{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .mv-field label{
+    font-weight:600;
+    font-size:.82rem;
+    color:#374151;
+  }
+  .mv-field input,
+  .mv-field select,
+  .mv-field textarea{
+    border:1.5px solid var(--border);
+    border-radius:10px;
+    padding:8px 10px;
+    outline:none;
+    background:#fff;
+    transition:border .15s, box-shadow .15s, background .15s;
+    font-size:.9rem;
+  }
+  .mv-field textarea{
+    min-height:90px;
+    resize:vertical;
+  }
+  .mv-field input:focus,
+  .mv-field select:focus,
+  .mv-field textarea:focus{
+    border-color:var(--brand-green);
+    box-shadow:0 0 0 3px rgba(7,139,117,.18);
+    background:#f9fffd;
+  }
+  .mv-error{
+    font-size:.75rem;
+    color:#b91c1c;
+  }
+
+  .mv-actions{
+    margin-top:14px;
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .btn-ghost{
+    border-radius:999px;
+    border:1px solid var(--border);
+    background:#f9fafb;
+    font-size:.85rem;
+    padding:.45rem 1rem;
+  }
+  .btn-ghost:hover{ background:#eef2ff; }
+
+  .btn-brand{
+    border-radius:999px;
+    border:none;
+    background:linear-gradient(120deg,var(--brand-green),var(--accent));
+    color:#fff;
+    font-size:.9rem;
+    font-weight:600;
+    padding:.48rem 1.4rem;
+    display:inline-flex;
+    align-items:center;
+    gap:.35rem;
+    box-shadow:0 10px 24px rgba(15,23,42,.25);
+  }
+  .btn-brand:hover{ filter:brightness(1.05); }
+</style>
+
+<div class="mv-page">
+  <!-- HERO -->
+  <section class="mv-hero mb-3">
+    <div>
+      <h1>{{ accion }} Mascota</h1>
+      <p>Registra o actualiza los datos de tu paciente para enlazarlo con citas e historial clínico.</p>
+    </div>
+    <div class="text-end">
+      {% if cliente %}
+        <div class="mv-chip">
+          <i class="bi bi-person-heart"></i>
+          Cliente: {{ cliente.nombre }} {{ cliente.apellido }}
+        </div>
+      {% else %}
+        <div class="text-white-50 small">Selecciona el cliente en el formulario.</div>
+      {% endif %}
+      <div class="mt-2 d-flex gap-2 justify-content-end">
+        {% if cliente %}
+          <a href="{% url 'gestion_clientes:mascota_list_by_cliente' cliente.id %}" class="btn btn-light btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Volver a Mascotas del Cliente
+          </a>
+        {% else %}
+          <a href="{% url 'gestion_clientes:mascota_list_global' %}" class="btn btn-light btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Volver a Mascotas
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- FORM -->
+  <form method="post" class="card-soft">
+    {% csrf_token %}
+
+    <div class="mv-form-title">Datos de la mascota</div>
+    <div class="mv-form-sub">Completa la ficha con nombre, especie, raza y cualquier observación relevante.</div>
+
+    <div class="grid">
+      {# campo cliente solo en modo global #}
+      {% if form.cliente %}
+        <div class="mv-field full">
+          <label for="{{ form.cliente.id_for_label }}">Cliente</label>
+          {{ form.cliente }}
+          {% if form.cliente.errors %}
+            <div class="mv-error">{{ form.cliente.errors }}</div>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {# resto de campos #}
+      {% for field in form %}
+        {% if field.name != 'cliente' %}
+          <div class="mv-field {% if field.name == 'observaciones' or field.name == 'descripcion' or field.name == 'notas' %}full{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}
+              <small class="text-muted">{{ field.help_text }}</small>
+            {% endif %}
+            {% if field.errors %}
+              <div class="mv-error">
+                {% for err in field.errors %}
+                  {{ err }}{% if not forloop.last %}<br>{% endif %}
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <div class="mv-actions">
+      {% if cliente %}
+        <a href="{% url 'gestion_clientes:mascota_list_by_cliente' cliente.id %}" class="btn-ghost">
+          <i class="bi bi-x-lg me-1"></i> Cancelar
+        </a>
+      {% else %}
+        <a href="{% url 'gestion_clientes:mascota_list_global' %}" class="btn-ghost">
+          <i class="bi bi-x-lg me-1"></i> Cancelar
+        </a>
+      {% endif %}
+      <button class="btn-brand" type="submit">
+        <i class="bi bi-save me-1"></i> Guardar
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

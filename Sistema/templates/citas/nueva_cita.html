@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Nueva Cita – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --brand:#078B75; --brand2:#FF7A00;
+    --bg:#f6faf9; --text:#0f172a; --muted:#64748b; --border:#e3e9ed;
+    --card:#ffffff; --shadow-sm:0 4px 16px rgba(15,23,42,.08);
+  }
+
+  .page{ background:var(--bg); border-radius:20px; padding:20px; }
+
+  /* HEADER / HERO SENCILLO */
+  .hero{
+    border-radius:18px; padding:18px 18px; margin-bottom:16px;
+    background:
+      radial-gradient(800px 400px at -10% -30%, rgba(255,140,0,.25), transparent 40%),
+      radial-gradient(800px 400px at 120% -20%, rgba(7,139,117,.32), transparent 42%),
+      linear-gradient(120deg, var(--brand), #0aa78f);
+    color:#fff; box-shadow:0 16px 40px rgba(15,23,42,.25);
+  }
+  .hero h1{ margin:0 0 4px; font-weight:900; letter-spacing:.3px }
+  .hero p{ margin:0; opacity:.96; }
+  .hero-chip{
+    display:inline-flex; align-items:center; gap:.4rem;
+    margin-top:.4rem; padding:.2rem .7rem; border-radius:999px;
+    border:1px solid rgba(255,255,255,.45); background:rgba(15,23,42,.18);
+    font-size:.8rem; font-weight:600;
+  }
+
+  /* CARD FORM */
+  .card-lite{
+    background:var(--card); border-radius:18px; border:1px solid var(--border);
+    box-shadow:var(--shadow-sm); padding:18px;
+  }
+  .section-title{ font-weight:800; color:var(--text); margin-bottom:10px; }
+
+  .form-label{ font-weight:600; color:var(--text); }
+  .form-text{ color:var(--muted); font-size:.8rem; }
+
+  .btn-soft{
+    border-radius:999px; border:1px solid var(--border); background:#fff; color:var(--muted);
+  }
+  .btn-soft:hover{ border-color:#cbd5e1; color:#0f172a; }
+
+  .field-error{ color:#b91c1c; font-size:.8rem; margin-top:2px; }
+</style>
+
+<div class="page">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div>
+        <h1>Agendar nueva cita</h1>
+        <p>Busca al cliente, elige su mascota y define fecha y hora de atención.</p>
+        <span class="hero-chip">
+          <i class="bi bi-calendar2-plus"></i> Las citas organizan mejor tu agenda diaria
+        </span>
+      </div>
+      <div class="d-none d-md-block">
+        <i class="bi bi-clipboard2-heart-fill fs-1"></i>
+      </div>
+    </div>
+  </section>
+
+  <!-- FORMULARIO -->
+  <section class="card-lite mt-2">
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <div class="section-title">Cliente y Mascota</div>
+      <div class="row g-3 mb-3">
+        <!-- BUSCADOR DE CLIENTE -->
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="buscarCliente">Cliente</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text"
+                   id="buscarCliente"
+                   class="form-control"
+                   placeholder="Escribe nombre o cédula…">
+          </div>
+          <!-- aquí guardamos el id REAL del cliente para el formulario -->
+          <input type="hidden" name="cliente" id="id_cliente_hidden">
+          <div class="form-text">
+            Empieza a escribir para buscar entre todos los clientes registrados.
+          </div>
+        </div>
+
+        <!-- MASCOTA (se llena según el cliente) -->
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="id_mascota">Mascota</label>
+          <select name="mascota" id="id_mascota" class="form-select">
+            <option value="">-- Selecciona primero un cliente --</option>
+          </select>
+          <div class="form-text">
+            Verás solo las mascotas del cliente seleccionado.
+          </div>
+        </div>
+      </div>
+
+      <hr>
+
+      <div class="section-title">Detalles de la cita</div>
+      <div class="row g-3">
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="{{ form.fecha.id_for_label }}">{{ form.fecha.label }}</label>
+          {{ form.fecha }}
+          {% if form.fecha.errors %}
+            <div class="field-error">{{ form.fecha.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="{{ form.hora.id_for_label }}">{{ form.hora.label }}</label>
+          {{ form.hora }}
+          {% if form.hora.errors %}
+            <div class="field-error">{{ form.hora.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label class="form-label" for="{{ form.motivo.id_for_label }}">{{ form.motivo.label }}</label>
+          {{ form.motivo }}
+          {% if form.motivo.errors %}
+            <div class="field-error">{{ form.motivo.errors.0 }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mt-4">
+        <a href="{% url 'citas:lista_citas' %}" class="btn btn-soft">
+          <i class="bi bi-arrow-left"></i> Volver a citas
+        </a>
+        <button type="submit" class="btn btn-success">
+          <i class="bi bi-check2-circle me-1"></i> Guardar cita
+        </button>
+      </div>
+    </form>
+  </section>
+
+</div>
+
+<!-- jQuery + jQuery UI para el autocomplete -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+<script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+
+<script>
+  (function(){
+    const $clienteInput = $("#buscarCliente");
+    const $clienteHidden = $("#id_cliente_hidden");
+    const $mascotaSelect = $("#id_mascota");
+
+    function cargarMascotas(clienteId){
+      if(!clienteId){
+        $mascotaSelect.html('<option value="">-- Selecciona primero un cliente --</option>');
+        return;
+      }
+      $mascotaSelect.html('<option value="">Cargando mascotas...</option>');
+      $.get("{% url 'citas:ajax_mascotas' %}", {cliente_id: clienteId})
+       .done(function(data){
+         if(!data || !data.length){
+           $mascotaSelect.html('<option value="">(Este cliente no tiene mascotas registradas)</option>');
+           return;
+         }
+         let html = '<option value="">-- Elige mascota --</option>';
+         data.forEach(function(m){
+           html += `<option value="${m.id}">${m.nombre}</option>`;
+         });
+         $mascotaSelect.html(html);
+       })
+       .fail(function(){
+         $mascotaSelect.html('<option value="">Error al cargar mascotas</option>');
+       });
+    }
+
+    // Autocomplete de cliente (usamos el mismo endpoint que en ventas)
+    $clienteInput.autocomplete({
+      source: "{% url 'ventas:buscar_clientes' %}",   // CAMBIAR si tienes otro endpoint para clientes
+      minLength: 2,
+      delay: 150,
+      select: function(_evt, ui){
+        if(!ui || !ui.item){ return; }
+        // ui.item.label y ui.item.id (como en notas de venta)
+        $clienteInput.val(ui.item.label);
+        $clienteHidden.val(ui.item.id);
+        cargarMascotas(ui.item.id);
+        return false;
+      }
+    });
+
+    // Si se borra el texto, limpiamos todo
+    $clienteInput.on("input", function(){
+      if(!this.value){
+        $clienteHidden.val("");
+        cargarMascotas(null);
+      }
+    });
+
+    // Validación mínima antes de enviar
+    $("form").on("submit", function(e){
+      if(!$clienteHidden.val()){
+        e.preventDefault();
+        alert("Por favor selecciona un cliente desde el buscador.");
+        $clienteInput.focus();
+        return false;
+      }
+      if(!$mascotaSelect.val()){
+        e.preventDefault();
+        alert("Por favor elige la mascota para la cita.");
+        $mascotaSelect.focus();
+        return false;
+      }
+    });
+  })();
+</script>
+{% endblock %}

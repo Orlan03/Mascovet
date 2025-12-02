@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Órdenes de compra{% endblock %}
+
+{% block content %}
+
+<style>
+  :root{
+    --brand:#078B75; --ink:#0f172a; --muted:#64748b; --bg:#f6f9fc;
+  }
+  .mv-hero{
+    background:
+      radial-gradient(1100px 380px at 0% -20%, rgba(7,139,117,.08), transparent 44%),
+      linear-gradient(180deg, #fff 0%, var(--bg) 100%);
+    border-bottom:1px solid rgba(7,139,117,.12);
+  }
+  .mv-hero .wrap{
+    padding:18px 0;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:16px;
+  }
+  .mv-title{ margin:0; font-weight:800; letter-spacing:.2px; color:var(--ink) }
+  .mv-sub{ margin:.25rem 0 0; color:var(--muted); font-size:.9rem; }
+</style>
+
+<section class="mv-hero">
+  <div class="container">
+    <div class="wrap">
+      <div>
+        <h1 class="mv-title h4">Órdenes de compra</h1>
+        <p class="mv-sub">Listado, filtros y acceso rápido al detalle y abonos.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'compras:dashboard' %}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-left"></i> Volver a Compras
+        </a>
+        <a href="{% url 'compras:ordencompra_create' %}" class="btn btn-success btn-sm">
+          <i class="bi bi-plus-circle"></i> Nueva OC
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container my-4">
+
+  <!-- Resumen -->
+  <div class="row mb-3 g-3">
+    <div class="col-12 col-md-6">
+      <div class="alert alert-info py-2 mb-0">
+        <strong>Total de órdenes en esta página:</strong>
+        $ {{ total_general|default:"0.00" }}
+      </div>
+    </div>
+    <div class="col-12 col-md-6">
+      <div class="alert alert-warning py-2 mb-0">
+        <strong>Saldo pendiente (solo crédito):</strong>
+        $ {{ saldo_general|default:"0.00" }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-12 col-md-3">
+      <input type="text" name="q" value="{{ request.GET.q }}"
+             class="form-control" placeholder="ID o proveedor...">
+    </div>
+    <div class="col-6 col-md-2">
+      <select name="estado" class="form-select">
+        <option value="">Todos los estados</option>
+        {% for value,label in view.get_estado_choices %}
+          <option value="{{ value }}" {% if request.GET.estado == value|stringformat:"s" %}selected{% endif %}>
+            {{ label }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <input type="date" name="start_date" value="{{ request.GET.start_date }}" class="form-control">
+    </div>
+    <div class="col-6 col-md-2">
+      <input type="date" name="end_date" value="{{ request.GET.end_date }}" class="form-control">
+    </div>
+    <div class="col-6 col-md-3 d-flex gap-2">
+      <button class="btn btn-primary flex-fill" type="submit">
+        <i class="bi bi-funnel"></i> Filtrar
+      </button>
+      <a href="{% url 'compras:ordencompra_list' %}" class="btn btn-outline-secondary">
+        Limpiar
+      </a>
+    </div>
+  </form>
+
+  <!-- Tabla -->
+  <div class="table-responsive">
+    <table class="table table-sm align-middle table-hover">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th>
+          <th>Fecha</th>
+          <th>Proveedor</th>
+          <th>Forma de pago</th>
+          <th class="text-end">Total</th>
+          <th class="text-end">Saldo</th>
+          <th>Estado</th>
+          <th class="text-center">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for oc in ordenes %}
+          <tr>
+            <td>OC-{{ oc.id }}</td>
+            <td>{{ oc.fecha }}</td>
+            <td>{{ oc.proveedor.nombre }}</td>
+            <td>{{ oc.get_forma_pago_display }}</td>
+            <td class="text-end">$ {{ oc.total }}</td>
+            <td class="text-end">$ {{ oc.saldo }}</td>
+            <td>
+              <span class="badge
+                {% if oc.estado == 'PENDIENTE' %} bg-warning text-dark
+                {% elif oc.estado == 'PAGADA' %} bg-success
+                {% else %} bg-secondary {% endif %}">
+                {{ oc.get_estado_display }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group btn-group-sm">
+                <a href="{% url 'compras:ordencompra_detail' oc.id %}" class="btn btn-outline-primary">
+                  <i class="bi bi-eye"></i>
+                </a>
+                <a href="{% url 'compras:ordencompra_update' oc.id %}" class="btn btn-outline-secondary">
+                  <i class="bi bi-pencil-square"></i>
+                </a>
+                {% if oc.forma_pago == oc.CREDITO and oc.saldo > 0 %}
+                  <a href="{% url 'compras:registrar_abono_compra' oc.id %}" class="btn btn-outline-success">
+                    <i class="bi bi-cash-coin"></i>
+                  </a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="8" class="text-center text-muted">
+              No hay órdenes que coincidan con estos filtros.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Paginación -->
+  {% if is_paginated %}
+    <nav class="mt-3">
+      <ul class="pagination pagination-sm">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ request.GET.q }}&estado={{ request.GET.estado }}&start_date={{ request.GET.start_date }}&end_date={{ request.GET.end_date }}">«</a>
+          </li>
+        {% endif %}
+        {% for num in paginator.page_range %}
+          <li class="page-item {% if num == page_obj.number %}active{% endif %}">
+            <a class="page-link" href="?page={{ num }}&q={{ request.GET.q }}&estado={{ request.GET.estado }}&start_date={{ request.GET.start_date }}&end_date={{ request.GET.end_date }}">
+              {{ num }}
+            </a>
+          </li>
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ request.GET.q }}&estado={{ request.GET.estado }}&start_date={{ request.GET.start_date }}&end_date={{ request.GET.end_date }}">»</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+
+</div>
+
+{% endblock %}

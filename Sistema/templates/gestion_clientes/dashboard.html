@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Clientes y Mascotas – MascotVet{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --brand-green:#078B75; --brand-orange:#FF7A00; --accent:#0aa78f;
+    --bg:#0b1320; /* fondo oscuro del layout */
+    --surface:#f6faf9; --text:#0f172a; --muted:#64748b; --border:#e6edf0;
+    --card:#ffffff; --shadow-sm:0 4px 16px rgba(2,6,23,.06); --shadow-lg:0 18px 55px rgba(2,6,23,.16);
+  }
+  .page{ background:var(--surface); border-radius:22px; padding:18px }
+
+  /* HERO */
+  .hero{
+    position:relative; overflow:hidden; color:#fff; border-radius:18px;
+    padding:22px 20px; box-shadow:var(--shadow-lg);
+    background:
+      radial-gradient(900px 500px at -10% -30%, rgba(255,140,0,.25), transparent 40%),
+      radial-gradient(900px 500px at 120% -20%, rgba(7,139,117,.35), transparent 42%),
+      linear-gradient(120deg, var(--brand-green), var(--accent));
+  }
+  .hero .hello{ display:flex; align-items:center; gap:14px }
+  .avatar{
+    width:64px; height:64px; border-radius:50%;
+    background:linear-gradient(180deg,#ffffff,#dff8f2); border:2px solid rgba(255,255,255,.35);
+    box-shadow:0 8px 24px rgba(0,0,0,.12);
+  }
+  .hero h1{ margin:0; font-weight:900; letter-spacing:.3px }
+  .hero p { margin:0; opacity:.95 }
+
+  /* KPIs (mismo estilo del dashboard) */
+  .kpi{ background:#fff; border:1px solid var(--border); border-radius:16px; padding:14px 16px; box-shadow:var(--shadow-sm) }
+  .kpi .title{ color:var(--muted); font-size:.9rem }
+  .kpi .value{ font-weight:900; font-size:1.6rem; color:var(--text) }
+  .pill{
+    font-size:.8rem; font-weight:700; color:#0a8f6d;
+    background:#eafaf6; border:1px solid #c8efe3; padding:.2rem .55rem; border-radius:999px;
+    display:inline-flex; align-items:center; gap:.35rem;
+  }
+  .pill i{ font-size:.95em }
+
+  /* Tarjetas módulo (como en principal) */
+  .tile{
+    position:relative; background:#fff; border:1px solid var(--border);
+    border-radius:16px; padding:18px; box-shadow:var(--shadow-sm);
+    transition:transform .15s, box-shadow .2s, border-color .2s;
+    display:flex; flex-direction:column; gap:10px; height:100%;
+    text-decoration:none; color:inherit;
+  }
+  .tile:hover{ transform:translateY(-2px); box-shadow:var(--shadow-lg); border-color:#d7e5ea }
+  .tile .headline{ display:flex; align-items:center; gap:12px; color:#9cb6c1; }
+  .tile .headline .icon{
+    width:54px; height:54px; border-radius:14px; display:grid; place-items:center;
+    background:linear-gradient(180deg,#f7fbff,#f0f6ff); border:1px solid #dfe9f5;
+  }
+  .tile h3{ margin:0; font-size:1.1rem; font-weight:800; color:#6c8791 }
+  .tile p{ margin:0; color:#7f8c99 }
+  .meter{ height:6px; border-radius:999px; background:#edf3f6; overflow:hidden }
+  .meter > span{ display:block; height:100%; background:linear-gradient(90deg, var(--brand-green), #45d1bd); width:28% }
+
+  /* buscador grande */
+  .search-lg .form-control{
+    border-radius:14px; padding:.9rem 1rem; border:1.5px solid var(--border);
+  }
+  .search-lg .form-control:focus{
+    border-color:var(--brand-green); box-shadow:0 0 0 6px rgba(7,139,117,.16);
+  }
+
+  @media (min-width:1200px){
+    .hero{ padding:26px 24px }
+  }
+</style>
+
+<div class="page">
+  <!-- HERO alineado al estilo principal -->
+  <section class="hero mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div class="hello">
+        <div class="avatar"></div>
+        <div>
+          <h1>Clientes y Mascotas</h1>
+          <p>Gestiona fichas, contactos y pacientes desde un solo lugar.</p>
+        </div>
+      </div>
+      <img src="{% static 'img/cliente.png' %}" alt="" height="60" class="d-none d-md-block">
+    </div>
+
+    <!-- Buscador -->
+    <form class="row g-2 mt-3 search-lg" method="get" action="{% url 'gestion_clientes:cliente_list' %}">
+      <div class="col-12 col-md-8">
+        <input name="q" class="form-control form-control-lg"
+               placeholder="Buscar por nombre, cédula, teléfono o mascota…"
+               value="{{ request.GET.q|default_if_none:'' }}">
+      </div>
+      <div class="col-12 col-md-4 d-grid">
+        <button class="btn btn-light btn-lg fw-semibold">
+          <i class="bi bi-search me-1"></i> Buscar
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- KPIs -->
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-md-3">
+      <div class="kpi d-flex justify-content-between align-items-center">
+        <div>
+          <div class="title">Clientes</div>
+          <div class="value">{{ total_clientes|default:0 }}</div>
+        </div>
+        <span class="pill"><i class="bi bi-caret-up-fill"></i> 0%</span>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-3">
+      <div class="kpi d-flex justify-content-between align-items-center">
+        <div>
+          <div class="title">Mascotas</div>
+          <div class="value">{{ total_mascotas|default:0 }}</div>
+        </div>
+        <span class="pill"><i class="bi bi-caret-up-fill"></i> 0%</span>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-3">
+      <div class="kpi d-flex justify-content-between align-items-center">
+        <div>
+          <div class="title">Última actualización</div>
+          <div class="value fs-6">{{ ultimo_movimiento|date:"Y-m-d"|default:"—" }}</div>
+        </div>
+        <span class="pill"><i class="bi bi-caret-up-fill"></i> 0%</span>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-3">
+      <div class="kpi d-flex justify-content-between align-items-center">
+        <div>
+          <div class="title">Búsquedas hoy</div>
+          <div class="value">0</div>
+        </div>
+        <span class="pill"><i class="bi bi-caret-up-fill"></i> 0%</span>
+      </div>
+    </div>
+
+    <!-- 🔔 NUEVA TARJETA: Citas de hoy -->
+    <div class="col-12 col-md-3">
+      <div class="kpi d-flex justify-content-between align-items-center">
+        <div>
+          <div class="title">Citas de hoy</div>
+          <div class="value">{{ citas_hoy|default:0 }}</div>
+        </div>
+        <span class="pill">
+          <i class="bi bi-calendar-event"></i> 0%
+        </span>
+      </div>
+    </div>
+  </div>
+
+    <!-- Tarjetas de módulos (idéntico estilo a principal) -->
+  <div class="row g-3">
+    <div class="col-12 col-lg-4">
+      <a href="{% url 'gestion_clientes:cliente_list' %}" class="tile">
+        <div class="headline">
+          <div class="icon"><i class="bi bi-people fs-4"></i></div>
+          <div>
+            <h3>Clientes</h3>
+            <p>Personas, mascotas e historial básico.</p>
+          </div>
+        </div>
+        <div class="meter mt-2"><span style="width:35%"></span></div>
+      </a>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <a href="{% url 'gestion_clientes:mascota_list_global' %}" class="tile">
+        <div class="headline">
+          <div class="icon" style="background:linear-gradient(180deg,#e0f9ff,#eaf8ff); border-color:#bfdbfe;">
+            <i class="bi bi-journal-medical fs-4"></i>
+          </div>
+          <div>
+            <h3>Historial clínico</h3>
+            <p>Buscar mascota y revisar todas sus consultas.</p>
+          </div>
+        </div>
+        <div class="meter mt-2"><span style="width:55%"></span></div>
+      </a>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <a href="{% url 'principal' %}" class="tile">
+        <div class="headline">
+          <div class="icon" style="background:linear-gradient(180deg,#fff7f1,#fff1e5); border-color:#ffd9bb; color:#ff7a00;">
+            <i class="bi bi-house fs-4"></i>
+          </div>
+          <div>
+            <h3>Volver al principal</h3>
+            <p>Regresa al panel general.</p>
+          </div>
+        </div>
+        <div class="meter mt-2"><span style="width:25%"></span></div>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Eliminar Grupo</title>
+</head>
+<body>
+  <h1>¿Deseas eliminar el Grupo "{{ grupo.nombre }}"?</h1>
+  <form method="POST">
+    {% csrf_token %}
+    <button type="submit">Confirmar</button>
+  </form>
+  <a href="{% url 'inventario:grupo_list' %}">Cancelar</a>
+</body>
+</html>
